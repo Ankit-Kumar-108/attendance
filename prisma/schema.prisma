@@ -1,0 +1,743 @@
+// Attendance System - Complete Database Schema
+// MVP: Web-only, manual attendance marking
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ============================================
+// ENUMS
+// ============================================
+
+enum UserRole {
+  STUDENT
+  FACULTY
+  TG
+  HOD
+  SUPER_ADMIN
+}
+
+enum DayType {
+  WORKING
+  HOLIDAY
+  EXAM
+  SPECIAL
+}
+
+enum AttendanceStatus {
+  PRESENT
+  LATE
+  ABSENT
+  APPROVED_LEAVE
+  EXEMPTED
+  PENDING_SYNC
+  PENDING_REVIEW
+  REJECTED
+}
+
+enum FacultyAttendanceStatus {
+  PRESENT
+  LATE
+  ABSENT
+  APPROVED_LEAVE
+  HALF_DAY_PENDING
+  HALF_DAY_APPROVED
+  HALF_DAY_REJECTED
+}
+
+enum LeaveStatus {
+  PENDING_TG
+  PENDING_HOD
+  APPROVED
+  REJECTED
+  CANCELLED
+}
+
+enum LeaveType {
+  SICK
+  CASUAL
+  EARNED
+  DUTY
+  MATERNITY
+  PATERNITY
+  OTHER
+}
+
+enum CorrectionStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+enum TeachingSessionStatus {
+  SCHEDULED
+  IN_PROGRESS
+  COMPLETED
+  LATE_START
+  AUTO_CLOSED
+  MISSED
+  MANUAL_OVERRIDE
+  CANCELLED
+}
+
+enum SubstitutionType {
+  PLANNED
+  EMERGENCY
+}
+
+enum SubstitutionStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+enum ApprovalAction {
+  APPROVE
+  REJECT
+}
+
+enum ApprovalStage {
+  TG
+  HOD
+}
+
+enum ScanType {
+  ENTRY
+  EXIT
+}
+
+enum AttendanceSource {
+  HARDWARE
+  MANUAL
+  CORRECTION
+  SYSTEM
+}
+
+enum SubjectType {
+  THEORY
+  PRACTICAL
+  TUTORIAL
+}
+
+enum SecuritySeverity {
+  LOW
+  MEDIUM
+  HIGH
+  CRITICAL
+}
+
+enum NotificationType {
+  ATTENDANCE_WARNING
+  LEAVE_UPDATE
+  CORRECTION_UPDATE
+  SUBSTITUTION
+  MISSED_LECTURE
+  SYSTEM
+  SECURITY
+  GENERAL
+}
+
+// ============================================
+// CORE ENTITIES
+// ============================================
+
+model User {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  password  String
+  name      String
+  phone     String?
+  role      UserRole
+  isActive  Boolean  @default(true)
+  avatarUrl String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  studentProfile  StudentProfile?
+  facultyProfile  FacultyProfile?
+  leaveRequests   LeaveRequest[]
+  corrections     CorrectionRequest[]
+  notifications   Notification[]
+  securityFlags   SecurityFlag[]
+  auditLogs       AuditLog[]
+  approvals       Approval[]         @relation("Approver")
+
+  @@index([role])
+  @@index([email])
+}
+
+model Department {
+  id        String   @id @default(cuid())
+  name      String
+  code      String   @unique
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  academicYears    AcademicYear[]
+  facultyProfiles  FacultyProfile[]
+  attendancePolicies AttendancePolicy[]
+}
+
+model AcademicYear {
+  id           String   @id @default(cuid())
+  name         String   // FE, SE, TE, BE
+  year         String   // 2024-25
+  departmentId String
+  isActive     Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  department      Department        @relation(fields: [departmentId], references: [id])
+  batches         Batch[]
+  subjects        Subject[]
+  classSchedules  ClassSchedule[]
+  calendarEntries AcademicCalendar[]
+  qrLocations     QRLocation[]
+  studentProfiles StudentProfile[]
+  subjectAssignments SubjectAssignment[]
+  tgAssignments   TGAssignment[]
+
+  @@unique([name, year, departmentId])
+  @@index([departmentId])
+}
+
+model Batch {
+  id             String   @id @default(cuid())
+  name           String
+  academicYearId String
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  academicYear   AcademicYear    @relation(fields: [academicYearId], references: [id])
+  sections       Section[]
+  studentProfiles StudentProfile[]
+  tgAssignments  TGAssignment[]
+
+  @@unique([name, academicYearId])
+  @@index([academicYearId])
+}
+
+model Section {
+  id        String   @id @default(cuid())
+  name      String
+  batchId   String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  batch           Batch            @relation(fields: [batchId], references: [id])
+  studentProfiles StudentProfile[]
+
+  @@unique([name, batchId])
+  @@index([batchId])
+}
+
+// ============================================
+// USER PROFILES
+// ============================================
+
+model StudentProfile {
+  id             String   @id @default(cuid())
+  userId         String   @unique
+  enrollmentNo   String   @unique
+  academicYearId String
+  batchId        String
+  sectionId      String?
+  rollNo         String?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  user            User                   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  academicYear    AcademicYear           @relation(fields: [academicYearId], references: [id])
+  batch           Batch                  @relation(fields: [batchId], references: [id])
+  section         Section?               @relation(fields: [sectionId], references: [id])
+  dailyAttendance StudentDailyAttendance[]
+  attendanceEvents AttendanceEvent[]
+  devices         Device[]
+
+  @@index([academicYearId])
+  @@index([batchId])
+}
+
+model FacultyProfile {
+  id           String   @id @default(cuid())
+  userId       String   @unique
+  employeeId   String   @unique
+  departmentId String
+  designation  String?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  user               User                    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  department         Department              @relation(fields: [departmentId], references: [id])
+  subjectAssignments SubjectAssignment[]
+  tgAssignments      TGAssignment[]
+  classSchedules     ClassSchedule[]
+  presenceEvents     FacultyPresenceEvent[]
+  dailyAttendance    FacultyDailyAttendance[]
+  teachingSessions   TeachingSession[]        @relation("RegularFaculty")
+  substituteSessions TeachingSession[]        @relation("SubstituteFaculty")
+  substitutionsFrom  Substitution[]           @relation("OriginalFaculty")
+  substitutionsTo    Substitution[]           @relation("SubstituteFacultyRel")
+
+  @@index([departmentId])
+}
+
+// ============================================
+// ACADEMIC STRUCTURE
+// ============================================
+
+model Subject {
+  id             String      @id @default(cuid())
+  name           String
+  code           String      @unique
+  subjectType    SubjectType @default(THEORY)
+  academicYearId String
+  isActive       Boolean     @default(true)
+  createdAt      DateTime    @default(now())
+  updatedAt      DateTime    @updatedAt
+
+  academicYear       AcademicYear        @relation(fields: [academicYearId], references: [id])
+  subjectAssignments SubjectAssignment[]
+  classSchedules     ClassSchedule[]
+
+  @@index([academicYearId])
+}
+
+model SubjectAssignment {
+  id             String   @id @default(cuid())
+  subjectId      String
+  facultyId      String
+  academicYearId String
+  isActive       Boolean  @default(true)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  subject      Subject        @relation(fields: [subjectId], references: [id])
+  faculty      FacultyProfile @relation(fields: [facultyId], references: [id])
+  academicYear AcademicYear   @relation(fields: [academicYearId], references: [id])
+
+  @@unique([subjectId, facultyId, academicYearId])
+  @@index([facultyId])
+}
+
+model TGAssignment {
+  id             String   @id @default(cuid())
+  facultyId      String
+  academicYearId String
+  batchId        String
+  isActive       Boolean  @default(true)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  faculty      FacultyProfile @relation(fields: [facultyId], references: [id])
+  academicYear AcademicYear   @relation(fields: [academicYearId], references: [id])
+  batch        Batch          @relation(fields: [batchId], references: [id])
+
+  @@unique([facultyId, academicYearId, batchId])
+  @@index([facultyId])
+  @@index([batchId])
+}
+
+// ============================================
+// TIMETABLE & CALENDAR
+// ============================================
+
+model ClassSchedule {
+  id             String   @id @default(cuid())
+  academicYearId String
+  subjectId      String
+  facultyId      String
+  dayOfWeek      Int      // 0=Sunday, 1=Monday, ..., 6=Saturday
+  startTime      String   // "09:00"
+  endTime        String   // "10:00"
+  room           String?
+  isActive       Boolean  @default(true)
+  version        Int      @default(1)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  academicYear     AcademicYear      @relation(fields: [academicYearId], references: [id])
+  subject          Subject           @relation(fields: [subjectId], references: [id])
+  faculty          FacultyProfile    @relation(fields: [facultyId], references: [id])
+  teachingSessions TeachingSession[]
+  substitutions    Substitution[]
+
+  @@index([academicYearId, dayOfWeek])
+  @@index([facultyId])
+}
+
+model AcademicCalendar {
+  id                     String   @id @default(cuid())
+  date                   DateTime @db.Date
+  academicYearId         String
+  dayType                DayType  @default(WORKING)
+  description            String?
+  isEligibleForAttendance Boolean @default(true)
+  createdAt              DateTime @default(now())
+  updatedAt              DateTime @updatedAt
+
+  academicYear AcademicYear @relation(fields: [academicYearId], references: [id])
+
+  @@unique([date, academicYearId])
+  @@index([academicYearId])
+  @@index([date])
+}
+
+model AttendancePolicy {
+  id                    String   @id @default(cuid())
+  departmentId          String
+  lateThresholdMinutes  Int      @default(15)
+  attendanceWindowStart String   @default("08:00") // "HH:mm"
+  attendanceWindowEnd   String   @default("17:00")
+  minimumPercentage     Float    @default(75.0)
+  warningPercentage     Float    @default(78.0)
+  facultyReportingTime  String   @default("09:00")
+  departmentCloseTime   String   @default("17:00")
+  isActive              Boolean  @default(true)
+  createdAt             DateTime @default(now())
+  updatedAt             DateTime @updatedAt
+
+  department Department @relation(fields: [departmentId], references: [id])
+
+  @@index([departmentId])
+}
+
+// ============================================
+// STUDENT ATTENDANCE
+// ============================================
+
+model AttendanceEvent {
+  id               String           @id @default(cuid())
+  studentProfileId String
+  date             DateTime         @db.Date
+  timestamp        DateTime         @default(now())
+  source           AttendanceSource @default(MANUAL)
+  rawData          Json?
+  isProcessed      Boolean          @default(false)
+  hardwareNodeId   String?
+  eventIdFromHw    String?          @unique
+  createdAt        DateTime         @default(now())
+
+  studentProfile StudentProfile @relation(fields: [studentProfileId], references: [id])
+  hardwareNode   HardwareNode?  @relation(fields: [hardwareNodeId], references: [id])
+
+  @@index([studentProfileId, date])
+  @@index([date])
+}
+
+model StudentDailyAttendance {
+  id               String           @id @default(cuid())
+  studentProfileId String
+  date             DateTime         @db.Date
+  status           AttendanceStatus @default(ABSENT)
+  markedById       String?
+  markedAt         DateTime?
+  remarks          String?
+  createdAt        DateTime         @default(now())
+  updatedAt        DateTime         @updatedAt
+
+  studentProfile StudentProfile @relation(fields: [studentProfileId], references: [id])
+
+  @@unique([studentProfileId, date])
+  @@index([date])
+  @@index([status])
+}
+
+// ============================================
+// FACULTY ATTENDANCE
+// ============================================
+
+model FacultyPresenceEvent {
+  id             String   @id @default(cuid())
+  facultyId      String
+  date           DateTime @db.Date
+  scanType       ScanType
+  timestamp      DateTime @default(now())
+  createdAt      DateTime @default(now())
+
+  faculty FacultyProfile @relation(fields: [facultyId], references: [id])
+
+  @@index([facultyId, date])
+}
+
+model FacultyDailyAttendance {
+  id              String                  @id @default(cuid())
+  facultyId       String
+  date            DateTime                @db.Date
+  status          FacultyAttendanceStatus @default(ABSENT)
+  entryTime       DateTime?
+  exitTime        DateTime?
+  isLate          Boolean                 @default(false)
+  isHalfDay       Boolean                 @default(false)
+  halfDayReason   String?
+  halfDayApproved Boolean?
+  approvedById    String?
+  remarks         String?
+  createdAt       DateTime                @default(now())
+  updatedAt       DateTime                @updatedAt
+
+  faculty FacultyProfile @relation(fields: [facultyId], references: [id])
+
+  @@unique([facultyId, date])
+  @@index([date])
+}
+
+// ============================================
+// TEACHING REGISTER
+// ============================================
+
+model TeachingSession {
+  id                   String                @id @default(cuid())
+  classScheduleId      String
+  facultyId            String
+  substituteFacultyId  String?
+  date                 DateTime              @db.Date
+  scheduledStart       String                // "09:00"
+  scheduledEnd         String                // "10:00"
+  actualStart          DateTime?
+  actualEnd            DateTime?
+  actualDurationMins   Int?
+  status               TeachingSessionStatus @default(SCHEDULED)
+  isSubstituted        Boolean               @default(false)
+  isLateStart          Boolean               @default(false)
+  remarks              String?
+  createdAt            DateTime              @default(now())
+  updatedAt            DateTime              @updatedAt
+
+  classSchedule     ClassSchedule  @relation(fields: [classScheduleId], references: [id])
+  faculty           FacultyProfile @relation("RegularFaculty", fields: [facultyId], references: [id])
+  substituteFaculty FacultyProfile? @relation("SubstituteFaculty", fields: [substituteFacultyId], references: [id])
+
+  @@index([date])
+  @@index([facultyId])
+  @@index([classScheduleId, date])
+}
+
+// ============================================
+// SUBSTITUTIONS
+// ============================================
+
+model Substitution {
+  id                  String             @id @default(cuid())
+  originalFacultyId   String
+  substituteFacultyId String
+  classScheduleId     String
+  date                DateTime           @db.Date
+  type                SubstitutionType   @default(PLANNED)
+  reason              String?
+  status              SubstitutionStatus @default(PENDING)
+  approvedById        String?
+  approvedAt          DateTime?
+  createdAt           DateTime           @default(now())
+  updatedAt           DateTime           @updatedAt
+
+  originalFaculty   FacultyProfile @relation("OriginalFaculty", fields: [originalFacultyId], references: [id])
+  substituteFaculty FacultyProfile @relation("SubstituteFacultyRel", fields: [substituteFacultyId], references: [id])
+  classSchedule     ClassSchedule  @relation(fields: [classScheduleId], references: [id])
+
+  @@index([date])
+  @@index([originalFacultyId])
+  @@index([substituteFacultyId])
+}
+
+// ============================================
+// LEAVE MANAGEMENT
+// ============================================
+
+model LeaveRequest {
+  id         String      @id @default(cuid())
+  userId     String
+  leaveType  LeaveType
+  startDate  DateTime    @db.Date
+  endDate    DateTime    @db.Date
+  reason     String
+  status     LeaveStatus @default(PENDING_TG)
+  documents  String[]    // file paths
+  createdAt  DateTime    @default(now())
+  updatedAt  DateTime    @updatedAt
+
+  user      User       @relation(fields: [userId], references: [id])
+  approvals Approval[]
+
+  @@index([userId])
+  @@index([status])
+}
+
+// ============================================
+// CORRECTIONS
+// ============================================
+
+model CorrectionRequest {
+  id              String           @id @default(cuid())
+  userId          String
+  targetDate      DateTime         @db.Date
+  currentStatus   String
+  requestedStatus String
+  reason          String
+  evidence        String[]         // file paths
+  status          CorrectionStatus @default(PENDING)
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
+
+  user      User       @relation(fields: [userId], references: [id])
+  approvals Approval[]
+
+  @@index([userId])
+  @@index([status])
+}
+
+// ============================================
+// APPROVALS
+// ============================================
+
+model Approval {
+  id                  String         @id @default(cuid())
+  leaveRequestId      String?
+  correctionRequestId String?
+  approverUserId      String
+  action              ApprovalAction
+  stage               ApprovalStage
+  remarks             String?
+  createdAt           DateTime       @default(now())
+
+  leaveRequest      LeaveRequest?      @relation(fields: [leaveRequestId], references: [id])
+  correctionRequest CorrectionRequest? @relation(fields: [correctionRequestId], references: [id])
+  approver          User               @relation("Approver", fields: [approverUserId], references: [id])
+
+  @@index([leaveRequestId])
+  @@index([correctionRequestId])
+}
+
+// ============================================
+// HARDWARE & DEVICES
+// ============================================
+
+model QRLocation {
+  id             String   @id @default(cuid())
+  locationCode   String   @unique
+  label          String
+  academicYearId String
+  locationType   String   @default("CLASSROOM") // CLASSROOM, FACULTY_ROOM
+  isActive       Boolean  @default(true)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  academicYear AcademicYear @relation(fields: [academicYearId], references: [id])
+}
+
+model HardwareNode {
+  id           String   @id @default(cuid())
+  nodeId       String   @unique
+  label        String
+  firmwareVer  String?
+  location     String?
+  isOnline     Boolean  @default(false)
+  lastSeen     DateTime?
+  isActive     Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  attendanceEvents AttendanceEvent[]
+}
+
+model Device {
+  id               String   @id @default(cuid())
+  studentProfileId String
+  deviceIdentifier String
+  publicKey        String?
+  isActive         Boolean  @default(true)
+  registeredAt     DateTime @default(now())
+  revokedAt        DateTime?
+  revokeReason     String?
+
+  studentProfile StudentProfile @relation(fields: [studentProfileId], references: [id])
+
+  @@index([studentProfileId])
+}
+
+// ============================================
+// NOTIFICATIONS
+// ============================================
+
+model Notification {
+  id        String           @id @default(cuid())
+  userId    String
+  title     String
+  message   String
+  type      NotificationType @default(GENERAL)
+  isRead    Boolean          @default(false)
+  metadata  Json?
+  createdAt DateTime         @default(now())
+
+  user User @relation(fields: [userId], references: [id])
+
+  @@index([userId, isRead])
+  @@index([createdAt])
+}
+
+// ============================================
+// SECURITY & AUDIT
+// ============================================
+
+model SecurityFlag {
+  id           String           @id @default(cuid())
+  userId       String?
+  eventType    String
+  description  String
+  severity     SecuritySeverity @default(MEDIUM)
+  isResolved   Boolean          @default(false)
+  resolvedById String?
+  resolvedAt   DateTime?
+  resolution   String?
+  createdAt    DateTime         @default(now())
+
+  user User? @relation(fields: [userId], references: [id])
+
+  @@index([severity])
+  @@index([isResolved])
+}
+
+model AuditLog {
+  id         String   @id @default(cuid())
+  userId     String?
+  action     String
+  entityType String
+  entityId   String?
+  oldValues  Json?
+  newValues  Json?
+  ipAddress  String?
+  userAgent  String?
+  createdAt  DateTime @default(now())
+
+  user User? @relation(fields: [userId], references: [id])
+
+  @@index([entityType, entityId])
+  @@index([userId])
+  @@index([createdAt])
+}
+
+// ============================================
+// EDGE SYNC (placeholder for future)
+// ============================================
+
+model EdgeSyncEvent {
+  id          String   @id @default(cuid())
+  eventId     String   @unique
+  eventType   String
+  payload     Json
+  isSynced    Boolean  @default(false)
+  syncedAt    DateTime?
+  retryCount  Int      @default(0)
+  lastError   String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([isSynced])
+}
+
