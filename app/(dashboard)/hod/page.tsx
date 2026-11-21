@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { useSession } from "next-auth/react";
 import { PageHeader } from "@/components/shared/page-header";
 import { StatCard } from "@/components/shared/stat-card";
@@ -16,11 +17,16 @@ import {
   Shield,
   FileBarChart,
   Cpu,
+  Megaphone,
+  Award,
+  FileX,
 } from "lucide-react";
 import Link from "next/link";
+import { EmergencyBroadcastModal } from "@/components/hod/emergency-broadcast-modal";
 
 export default function HODDashboard() {
   const { data: session } = useSession();
+  const [isBroadcastOpen, setIsBroadcastOpen] = useState(false);
 
   return (
     <div className="space-y-6">
@@ -28,16 +34,27 @@ export default function HODDashboard() {
         title="Department of Computer Engineering"
         description="Head of Department (HOD) Administrative Portal • Dr. Suresh Patil"
       >
-        <div className="flex items-center gap-2">
-          <Link href="/hod/reports">
+        <div className="flex flex-wrap items-center gap-2">
+          <Button
+            variant="destructive"
+            size="sm"
+            onClick={() => setIsBroadcastOpen(true)}
+            className="shadow-sm font-semibold"
+          >
+            <Megaphone className="mr-1.5 h-4 w-4" /> Emergency Broadcast
+          </Button>
+          <Link href="/hod/accreditation">
             <Button variant="outline" size="sm">
-              <FileBarChart className="mr-2 h-4 w-4" /> Export Reports
+              <Award className="mr-1.5 h-4 w-4" /> Accreditation Hub
+            </Button>
+          </Link>
+          <Link href="/hod/detention-list">
+            <Button variant="outline" size="sm">
+              <FileX className="mr-1.5 h-4 w-4" /> Detention Order
             </Button>
           </Link>
           <Link href="/hod/policies">
-            <Button size="sm">
-              Configure Policies
-            </Button>
+            <Button size="sm">Configure Policies</Button>
           </Link>
         </div>
       </PageHeader>
@@ -99,7 +116,7 @@ export default function HODDashboard() {
                 </div>
                 <div className="text-right space-y-1">
                   <StatusBadge status={faculty.todayPresence} />
-                  <div className="text-[11px] text-muted-foreground font-mono">
+                  <div className="text-[10px] text-muted-foreground font-mono">
                     Check-in: {faculty.checkIn}
                   </div>
                 </div>
@@ -108,50 +125,60 @@ export default function HODDashboard() {
           </div>
         </div>
 
-        {/* Quick Review Panels */}
+        {/* Anti-Proxy & Security Quick View */}
         <div className="space-y-6">
-          {/* Hardware & Edge Status */}
-          <div className="rounded-xl border bg-card p-5 shadow-sm space-y-3">
-            <div className="flex items-center justify-between">
-              <h3 className="text-sm font-semibold flex items-center gap-1.5">
-                <Cpu className="h-4 w-4 text-primary" /> ESP32-S3 Hardware Status
-              </h3>
-              <span className="text-[10px] font-bold text-green-600 bg-green-100 px-2 py-0.5 rounded-full">
-                Edge Active
-              </span>
+          <div className="rounded-xl border bg-card p-6 shadow-sm">
+            <div className="flex items-center justify-between mb-4">
+              <h2 className="text-base font-semibold">Security Alerts</h2>
+              <Link href="/hod/security" className="text-xs text-primary hover:underline">
+                View all
+              </Link>
             </div>
-            <div className="text-xs text-muted-foreground space-y-1.5">
-              <div className="flex justify-between">
-                <span>Central Node (Lab 301):</span>
-                <span className="font-medium text-foreground">ONLINE (v2.1)</span>
-              </div>
-              <div className="flex justify-between">
-                <span>Edge Daemon (Lab PC):</span>
-                <span className="font-medium text-foreground">SQLite WAL Sync</span>
-              </div>
-              <div className="flex justify-between">
-                <span>Buffered Events:</span>
-                <span className="font-medium text-foreground">0 (All Synced)</span>
-              </div>
+
+            <div className="space-y-3">
+              {MOCK_SECURITY_FLAGS.map((flag) => (
+                <div key={flag.id} className="border-b pb-3 last:border-0 last:pb-0">
+                  <div className="flex items-center justify-between">
+                    <span className="text-[10px] font-bold text-destructive uppercase tracking-wider">
+                      {flag.severity} ALERT
+                    </span>
+                    <span className="text-[10px] text-muted-foreground">{flag.timestamp.split(" ")[1]}</span>
+                  </div>
+                  <h3 className="text-xs font-semibold mt-0.5">{flag.event}</h3>
+                  <p className="text-[11px] text-muted-foreground mt-1 line-clamp-2">
+                    {flag.description}
+                  </p>
+                </div>
+              ))}
             </div>
           </div>
 
-          {/* Security & Audit Summary */}
-          <div className="rounded-xl border border-destructive/20 bg-destructive/5 p-5 space-y-2">
-            <div className="flex items-center gap-2 text-destructive font-semibold text-xs">
-              <AlertTriangle className="h-4 w-4" />
-              <span>Anti-Proxy Security Audit (Section 16.6)</span>
+          {/* Quick Links */}
+          <div className="rounded-xl border bg-muted/40 p-4 space-y-2">
+            <h3 className="text-xs font-semibold text-muted-foreground uppercase">HOD Quick Governance</h3>
+            <div className="grid grid-cols-2 gap-2 text-xs">
+              <Link href="/hod/faculty/teaching-register" className="p-2 rounded-lg bg-card border hover:border-primary transition text-center font-medium">
+                Teaching Register
+              </Link>
+              <Link href="/hod/half-day-approvals" className="p-2 rounded-lg bg-card border hover:border-primary transition text-center font-medium">
+                Half-Day Approvals
+              </Link>
+              <Link href="/hod/academic-calendar" className="p-2 rounded-lg bg-card border hover:border-primary transition text-center font-medium">
+                Academic Calendar
+              </Link>
+              <Link href="/hod/analytics" className="p-2 rounded-lg bg-card border hover:border-primary transition text-center font-medium">
+                Term Analytics
+              </Link>
             </div>
-            <p className="text-xs text-muted-foreground leading-relaxed">
-              1 high-risk cryptographic nonce replay flagged from an unregistered MAC address. No student account suspended.
-            </p>
-            <Link href="/hod/security" className="inline-block pt-1 text-xs text-primary font-medium hover:underline">
-              Review Security Flags →
-            </Link>
           </div>
         </div>
       </div>
+
+      {/* Emergency Broadcast Modal */}
+      <EmergencyBroadcastModal
+        isOpen={isBroadcastOpen}
+        onClose={() => setIsBroadcastOpen(false)}
+      />
     </div>
   );
 }
-

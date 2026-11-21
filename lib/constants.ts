@@ -14,6 +14,7 @@ export const ROLE_LABELS: Record<Role, string> = {
   TG: "Teacher Guardian",
   HOD: "Head of Department",
   SUPER_ADMIN: "Super Admin",
+  PARENT: "Parent / Guardian",
 };
 
 // Role-based home routes
@@ -23,6 +24,7 @@ export const ROLE_HOME_ROUTES: Record<Role, string> = {
   TG: "/tg",
   HOD: "/hod",
   SUPER_ADMIN: "/admin",
+  PARENT: "/parent",
 };
 
 // Days of week
@@ -86,6 +88,7 @@ export const STUDENT_NAV_ITEMS: NavItem[] = [
   { title: "Attendance", href: "/student/attendance", icon: "CalendarCheck" },
   { title: "Monthly View", href: "/student/attendance/monthly", icon: "Calendar" },
   { title: "Semester Report", href: "/student/attendance/semester", icon: "BarChart3" },
+  { title: "Hall Ticket", href: "/student/hall-ticket", icon: "GraduationCap" },
   { title: "Leave", href: "/student/leave", icon: "CalendarOff" },
   { title: "Corrections", href: "/student/corrections", icon: "FileEdit" },
   { title: "Timetable", href: "/student/timetable", icon: "Clock" },
@@ -96,6 +99,7 @@ export const STUDENT_NAV_ITEMS: NavItem[] = [
 export const FACULTY_NAV_ITEMS: NavItem[] = [
   { title: "Dashboard", href: "/faculty", icon: "LayoutDashboard" },
   { title: "Timetable", href: "/faculty/timetable", icon: "Clock" },
+  { title: "Course File & NBA", href: "/faculty/course-file", icon: "BookOpen" },
   { title: "Leave", href: "/faculty/leave", icon: "CalendarOff" },
   { title: "Substitutions", href: "/faculty/substitutions", icon: "ArrowLeftRight" },
   { title: "Manual Lecture", href: "/faculty/manual-lecture", icon: "PenTool" },
@@ -109,6 +113,8 @@ export const TG_NAV_ITEMS: NavItem[] = [
   { title: "Attendance", href: "/tg/attendance", icon: "CalendarCheck" },
   { title: "Leave Approvals", href: "/tg/leave-approvals", icon: "ClipboardCheck" },
   { title: "Corrections", href: "/tg/corrections", icon: "FileEdit" },
+  { title: "Parent Comms", href: "/tg/parent-comms", icon: "MessageSquare" },
+  { title: "Condonations", href: "/tg/condonation", icon: "FileCheck" },
   { title: "Substitutions", href: "/tg/substitutions", icon: "ArrowLeftRight" },
   { title: "Timetable", href: "/tg/timetable", icon: "Clock" },
   { title: "Missed Lectures", href: "/tg/missed-lectures", icon: "AlertTriangle" },
@@ -129,6 +135,8 @@ export const HOD_NAV_ITEMS: NavItem[] = [
   { title: "Substitutions", href: "/hod/substitutions", icon: "ArrowLeftRight" },
   { title: "Half-Day Approvals", href: "/hod/half-day-approvals", icon: "Clock3" },
   { title: "Policies", href: "/hod/policies", icon: "Settings" },
+  { title: "Accreditation", href: "/hod/accreditation", icon: "Award" },
+  { title: "Detention List", href: "/hod/detention-list", icon: "FileX" },
   { title: "Reports", href: "/hod/reports", icon: "FileBarChart" },
   { title: "Security", href: "/hod/security", icon: "Shield" },
   { title: "Analytics", href: "/hod/analytics", icon: "PieChart" },
@@ -137,6 +145,7 @@ export const HOD_NAV_ITEMS: NavItem[] = [
 export const ADMIN_NAV_ITEMS: NavItem[] = [
   { title: "Dashboard", href: "/admin", icon: "LayoutDashboard" },
   { title: "Users", href: "/admin/users", icon: "Users" },
+  { title: "Bulk Import", href: "/admin/bulk-import", icon: "Upload" },
   { title: "Departments", href: "/admin/departments", icon: "Building2" },
   { title: "Academic Years", href: "/admin/academic-years", icon: "GraduationCap" },
   { title: "Batches", href: "/admin/batches", icon: "Layers" },
@@ -151,11 +160,19 @@ export const ADMIN_NAV_ITEMS: NavItem[] = [
   { title: "Audit Log", href: "/admin/audit-log", icon: "ScrollText" },
 ];
 
+export const PARENT_NAV_ITEMS: NavItem[] = [
+  { title: "Parent Portal", href: "/parent", icon: "LayoutDashboard" },
+  { title: "Daily Attendance", href: "/parent/attendance", icon: "CalendarCheck" },
+  { title: "Deficit Notices", href: "/parent/notices", icon: "ShieldAlert" },
+  { title: "Contact TG", href: "/parent/contact", icon: "MessageSquare" },
+];
+
 export const NAV_ITEMS_BY_ROLE: Record<Role, NavItem[]> = {
   STUDENT: STUDENT_NAV_ITEMS,
   FACULTY: FACULTY_NAV_ITEMS,
   TG: TG_NAV_ITEMS,
   HOD: HOD_NAV_ITEMS,
   SUPER_ADMIN: ADMIN_NAV_ITEMS,
+  PARENT: PARENT_NAV_ITEMS,
 };
 

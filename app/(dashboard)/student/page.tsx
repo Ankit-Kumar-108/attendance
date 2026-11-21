@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { useSession } from "next-auth/react";
 import { StatCard } from "@/components/shared/stat-card";
 import { PageHeader } from "@/components/shared/page-header";
@@ -14,14 +15,28 @@ import {
   FileText,
   ArrowRight,
   Sparkles,
+  QrCode,
+  GraduationCap,
 } from "lucide-react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
+import { QrPunchModal } from "@/components/attendance/qr-punch-modal";
+import { WhatIfAttendanceCalculator } from "@/components/student/what-if-calculator";
+import { SubjectAttendanceBreakdownGrid } from "@/components/student/subject-attendance-card";
 
 export default function StudentDashboard() {
   const { data: session } = useSession();
-  const currentStudent = MOCK_STUDENTS[0]; // Rahul Sharma
+  const [currentStudent, setCurrentStudent] = useState(MOCK_STUDENTS[0]); // Rahul Sharma
+  const [isQrModalOpen, setIsQrModalOpen] = useState(false);
   const isBelowThreshold = currentStudent.attendancePercentage < 75;
+
+  const handlePunchSuccess = (punch: { room: string; time: string; method: string }) => {
+    setCurrentStudent((prev) => ({
+      ...prev,
+      status: "PRESENT",
+      lastSeen: `Today, ${punch.time}`,
+    }));
+  };
 
   return (
     <div className="space-y-6">
@@ -29,12 +44,21 @@ export default function StudentDashboard() {
         title={`Welcome back, ${session?.user?.name || "Student"}!`}
         description="Department of Computer Engineering • Academic Year 2024-25"
       >
-        <Link href="/student/attendance">
-          <Button variant="outline" size="sm">
-            <Calendar className="mr-2 h-4 w-4" />
-            Detailed Attendance
+        <div className="flex flex-wrap items-center gap-2">
+          <Button onClick={() => setIsQrModalOpen(true)} className="shadow-md">
+            <QrCode className="mr-2 h-4 w-4" /> Scan Classroom QR
           </Button>
-        </Link>
+          <Link href="/student/hall-ticket">
+            <Button variant="outline" size="sm">
+              <GraduationCap className="mr-2 h-4 w-4" /> Hall Ticket
+            </Button>
+          </Link>
+          <Link href="/student/attendance">
+            <Button variant="outline" size="sm">
+              <Calendar className="mr-2 h-4 w-4" /> Detailed Attendance
+            </Button>
+          </Link>
+        </div>
       </PageHeader>
 
       {/* Attendance Deficit Warning Alert */}
@@ -68,7 +92,7 @@ export default function StudentDashboard() {
         <StatCard
           title="Today's Status"
           value={currentStudent.status}
-          description="Punched at 09:12 AM"
+          description={currentStudent.status === "PRESENT" ? "Punched at 09:12 AM" : "Not yet punched"}
           icon={CheckCircle2}
         />
         <StatCard
@@ -84,6 +108,12 @@ export default function StudentDashboard() {
           icon={FileText}
         />
       </div>
+
+      {/* "What-If" Calculator Feature */}
+      <WhatIfAttendanceCalculator currentPercentage={currentStudent.attendancePercentage} />
+
+      {/* Subject-Wise Attendance Breakdown */}
+      <SubjectAttendanceBreakdownGrid />
 
       <div className="grid gap-6 lg:grid-cols-3">
         {/* Today's Lectures Schedule */}
@@ -169,7 +199,15 @@ export default function StudentDashboard() {
           </div>
         </div>
       </div>
+
+      {/* QR Punch Modal */}
+      <QrPunchModal
+        isOpen={isQrModalOpen}
+        onClose={() => setIsQrModalOpen(false)}
+        userType="STUDENT"
+        userName={currentStudent.name}
+        onSuccess={handlePunchSuccess}
+      />
     </div>
   );
 }
-

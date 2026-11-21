@@ -1,12 +1,16 @@
 "use client";
 
+import { useState } from "react";
 import { PageHeader } from "@/components/shared/page-header";
 import { Button } from "@/components/ui/button";
 import { MOCK_HARDWARE_NODES } from "@/lib/mock-data";
-import { Cpu, Plus, RefreshCw, Terminal, CheckCircle2 } from "lucide-react";
+import { Cpu, Plus, RefreshCw, Terminal, CheckCircle2, Radio } from "lucide-react";
 import { toast } from "sonner";
+import { OtaFirmwareModal } from "@/components/admin/ota-firmware-modal";
 
 export default function AdminHardwarePage() {
+  const [selectedNodeForOta, setSelectedNodeForOta] = useState<{ id: string; label: string } | null>(null);
+
   return (
     <div className="space-y-6">
       <PageHeader
@@ -55,7 +59,7 @@ export default function AdminHardwarePage() {
                     <div className="text-[10px] text-muted-foreground">Uptime: {node.uptime}</div>
                   </td>
                   <td className="px-4 py-3 font-mono text-xs">{node.nodeId}</td>
-                  <td className="px-4 py-3 text-xs text-muted-foreground">{node.firmwareVer}</td>
+                  <td className="px-4 py-3 text-xs text-muted-foreground font-mono">{node.firmwareVer}</td>
                   <td className="px-4 py-3 text-xs">
                     <span className="font-mono text-[11px] bg-muted px-1.5 py-0.5 rounded">
                       USB CDC (COM3 / 115200)
@@ -77,11 +81,11 @@ export default function AdminHardwarePage() {
                   </td>
                   <td className="px-4 py-3">
                     <Button
-                      variant="ghost"
                       size="xs"
-                      onClick={() => toast.info(`Viewing serial stream for ${node.nodeId}`)}
+                      variant="outline"
+                      onClick={() => setSelectedNodeForOta({ id: node.nodeId, label: node.label })}
                     >
-                      <Terminal className="h-3.5 w-3.5 mr-1" /> Serial Console
+                      <Radio className="mr-1 h-3 w-3 text-primary" /> OTA Flash
                     </Button>
                   </td>
                 </tr>
@@ -90,7 +94,15 @@ export default function AdminHardwarePage() {
           </table>
         </div>
       </div>
+
+      {selectedNodeForOta && (
+        <OtaFirmwareModal
+          isOpen={!!selectedNodeForOta}
+          onClose={() => setSelectedNodeForOta(null)}
+          nodeId={selectedNodeForOta.id}
+          nodeLabel={selectedNodeForOta.label}
+        />
+      )}
     </div>
   );
 }
-

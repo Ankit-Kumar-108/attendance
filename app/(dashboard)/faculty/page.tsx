@@ -17,31 +17,38 @@ import {
   CalendarOff,
   Sparkles,
   QrCode,
+  BookOpen,
+  Maximize2,
 } from "lucide-react";
 import { toast } from "sonner";
 import Link from "next/link";
+import { QrPunchModal } from "@/components/attendance/qr-punch-modal";
+import { DynamicQrBeaconModal } from "@/components/attendance/dynamic-qr-beacon";
+import { LiveInClassRollCall } from "@/components/faculty/live-roll-call";
 
 export default function FacultyDashboard() {
   const { data: session } = useSession();
   const currentFaculty = MOCK_FACULTY[2]; // Prof. Anjali Verma
 
-  // Faculty Daily Presence (Faculty Room QR) state
+  // Faculty Daily Presence state
   const [presenceMarked, setPresenceMarked] = useState(true);
   const [checkInTime, setCheckInTime] = useState("09:02 AM");
   const [checkOutTime, setCheckOutTime] = useState<string | null>(null);
+
+  // Modals
+  const [isPunchModalOpen, setIsPunchModalOpen] = useState(false);
+  const [isBeaconModalOpen, setIsBeaconModalOpen] = useState(false);
 
   // Active Lecture state
   const [activeLectureId, setActiveLectureId] = useState<string | null>("tt_2");
 
   const handlePresenceScan = () => {
-    if (!presenceMarked) {
-      setPresenceMarked(true);
-      setCheckInTime(new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }));
-      toast.success("Daily presence marked via Faculty Room QR!");
-    } else {
-      setCheckOutTime(new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }));
-      toast.info("Early departure / checkout recorded. Sent for HOD approval.");
-    }
+    setIsPunchModalOpen(true);
+  };
+
+  const handlePunchSuccess = (punch: { room: string; time: string }) => {
+    setPresenceMarked(true);
+    setCheckInTime(punch.time);
   };
 
   const handleLectureToggle = (id: string, name: string) => {
@@ -60,11 +67,21 @@ export default function FacultyDashboard() {
         title={`Welcome, ${session?.user?.name || "Professor"}!`}
         description="Department of Computer Engineering • Assistant Professor"
       >
-        <Link href="/faculty/manual-lecture">
-          <Button variant="outline" size="sm">
-            Manual Lecture Fallback
+        <div className="flex flex-wrap items-center gap-2">
+          <Button onClick={() => setIsBeaconModalOpen(true)} className="shadow-md">
+            <Maximize2 className="mr-2 h-4 w-4" /> Project Classroom Dynamic QR
           </Button>
-        </Link>
+          <Link href="/faculty/course-file">
+            <Button variant="outline" size="sm">
+              <BookOpen className="mr-2 h-4 w-4" /> Course File &amp; NBA
+            </Button>
+          </Link>
+          <Link href="/faculty/manual-lecture">
+            <Button variant="outline" size="sm">
+              Manual Lecture Fallback
+            </Button>
+          </Link>
+        </div>
       </PageHeader>
 
       {/* Faculty Daily Presence Module (Section 9.1) */}
@@ -99,6 +116,16 @@ export default function FacultyDashboard() {
           </div>
         </div>
       </div>
+
+      {/* Live In-Class Roll Call Component (if active lecture running) */}
+      {activeLectureId && (
+        <LiveInClassRollCall
+          lectureId={activeLectureId}
+          lectureName="Operating Systems (CS303) - Lecture & Live Roll Call"
+          roomName="Classroom 301 (TE-A)"
+          onClose={() => setActiveLectureId(null)}
+        />
+      )}
 
       {/* KPI Stats */}
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
@@ -138,52 +165,54 @@ export default function FacultyDashboard() {
             </p>
           </div>
           <Link href="/faculty/timetable" className="text-xs text-primary hover:underline">
-            View Weekly Schedule
+            Weekly Schedule
           </Link>
         </div>
 
         <div className="space-y-3">
-          {MOCK_TIMETABLE_TODAY.slice(0, 3).map((lecture) => {
-            const isLive = activeLectureId === lecture.id;
+          {MOCK_TIMETABLE_TODAY.map((lecture) => {
+            const isCurrentActive = activeLectureId === lecture.id;
             return (
               <div
                 key={lecture.id}
-                className={`flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 rounded-lg border p-4 transition ${
-                  isLive ? "border-primary bg-primary/5" : "hover:bg-muted/30"
+                className={`flex flex-col sm:flex-row items-start sm:items-center justify-between p-4 rounded-xl border gap-3 transition ${
+                  isCurrentActive ? "border-primary bg-primary/5 shadow-sm" : "hover:bg-muted/30"
                 }`}
               >
                 <div className="flex items-center gap-3">
                   <div
-                    className={`flex h-10 w-10 items-center justify-center rounded-lg ${
-                      isLive ? "bg-primary text-primary-foreground animate-pulse" : "bg-muted text-muted-foreground"
+                    className={`flex h-10 w-10 items-center justify-center rounded-xl font-bold ${
+                      isCurrentActive
+                        ? "bg-primary text-primary-foreground animate-pulse"
+                        : "bg-muted text-muted-foreground"
                     }`}
                   >
                     <Clock className="h-5 w-5" />
                   </div>
                   <div>
                     <div className="flex items-center gap-2">
-                      <h3 className="text-sm font-semibold">{lecture.subject}</h3>
-                      <StatusBadge status={isLive ? "IN_PROGRESS" : lecture.status} />
+                      <h3 className="font-semibold text-sm">{lecture.subject}</h3>
+                      <StatusBadge status={isCurrentActive ? "IN_PROGRESS" : lecture.status} />
                     </div>
                     <p className="text-xs text-muted-foreground mt-0.5">
-                      {lecture.time} • {lecture.room} (Academic Year: {lecture.year})
+                      {lecture.time} • {lecture.room} • {lecture.year}
                     </p>
                   </div>
                 </div>
 
-                <div className="flex items-center gap-2">
+                <div className="flex items-center gap-2 self-end sm:self-center">
                   <Button
                     size="sm"
-                    variant={isLive ? "destructive" : "default"}
+                    variant={isCurrentActive ? "destructive" : "default"}
                     onClick={() => handleLectureToggle(lecture.id, lecture.subject)}
                   >
-                    {isLive ? (
+                    {isCurrentActive ? (
                       <>
-                        <Square className="mr-2 h-4 w-4" /> Close Lecture (Scan Out)
+                        <Square className="mr-1.5 h-3.5 w-3.5" /> End Lecture &amp; Close Register
                       </>
                     ) : (
                       <>
-                        <Play className="mr-2 h-4 w-4" /> Start Lecture (Scan QR)
+                        <Play className="mr-1.5 h-3.5 w-3.5" /> Start Lecture Roll Call
                       </>
                     )}
                   </Button>
@@ -194,17 +223,22 @@ export default function FacultyDashboard() {
         </div>
       </div>
 
-      {/* Specification Guideline Notice */}
-      <div className="rounded-xl border border-muted bg-muted/20 p-4 text-xs text-muted-foreground space-y-1">
-        <div className="flex items-center gap-1.5 font-semibold text-foreground">
-          <Sparkles className="h-4 w-4 text-primary" />
-          <span>Section 10.3 Automatic Lecture Closure Note:</span>
-        </div>
-        <p>
-          If you forget to scan the classroom QR before departing, the lecture automatically closes at the scheduled end time and is stamped as <em>Auto-closed</em> in the official department teaching register.
-        </p>
-      </div>
+      {/* Dynamic Classroom QR Beacon Modal */}
+      <DynamicQrBeaconModal
+        isOpen={isBeaconModalOpen}
+        onClose={() => setIsBeaconModalOpen(false)}
+        locationCode="QR-COMP-TE-CLASSROOM"
+        roomLabel="Classroom 301 (Third Year TE-A)"
+      />
+
+      {/* QR Punch Modal for Faculty Room */}
+      <QrPunchModal
+        isOpen={isPunchModalOpen}
+        onClose={() => setIsPunchModalOpen(false)}
+        userType="FACULTY"
+        userName={currentFaculty.name}
+        onSuccess={handlePunchSuccess}
+      />
     </div>
   );
 }
-

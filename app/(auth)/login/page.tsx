@@ -197,14 +197,24 @@ export default function LoginPage() {
               </div>
             </button>
           </div>
-          <button
-            type="button"
-            onClick={() => handleQuickLogin("admin@department.edu")}
-            className="mt-2 w-full flex items-center justify-center gap-1.5 rounded-lg border bg-muted/40 py-2 text-center text-xs hover:bg-muted transition"
-          >
-            <span className="text-base">⚙️</span>
-            <span className="font-medium">Super Admin Dashboard</span>
-          </button>
+          <div className="grid grid-cols-2 gap-2 mt-2 text-xs">
+            <button
+              type="button"
+              onClick={() => handleQuickLogin("admin@department.edu")}
+              className="flex items-center justify-center gap-1.5 rounded-lg border bg-muted/40 py-2 text-center text-xs hover:bg-muted transition"
+            >
+              <span className="text-base">⚙️</span>
+              <span className="font-medium">Super Admin</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => handleQuickLogin("parent@department.edu")}
+              className="flex items-center justify-center gap-1.5 rounded-lg border border-primary/30 bg-primary/5 py-2 text-center text-xs hover:bg-primary/10 transition text-primary"
+            >
+              <span className="text-base">👪</span>
+              <span className="font-medium">Parent Portal</span>
+            </button>
+          </div>
         </div>
 
         <p className="mt-4 text-center text-xs text-muted-foreground">

@@ -13,7 +13,7 @@ import {
   GraduationCap, Settings, FileBarChart, Shield, PieChart,
   Building2, Layers, Cpu, QrCode, Smartphone, RefreshCw,
   ShieldAlert, HardDrive, Cog, ScrollText, LogOut, ChevronLeft,
-  Clock3, Menu,
+  Clock3, Menu, MessageSquare, FileCheck, Award, FileX, Upload,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useState } from "react";
@@ -26,6 +26,7 @@ const iconMap: Record<string, React.ComponentType<{ className?: string }>> = {
   GraduationCap, Settings, FileBarChart, Shield, PieChart,
   Building2, Layers, Cpu, QrCode, Smartphone, RefreshCw,
   ShieldAlert, HardDrive, Cog, ScrollText, Clock3,
+  MessageSquare, FileCheck, Award, FileX, Upload,
 };
 
 function NavLink({ item, collapsed }: { item: NavItem; collapsed: boolean }) {
@@ -70,6 +71,7 @@ export function AppSidebar() {
     else if (pathname.startsWith("/tg")) role = "TG";
     else if (pathname.startsWith("/hod")) role = "HOD";
     else if (pathname.startsWith("/admin")) role = "SUPER_ADMIN";
+    else if (pathname.startsWith("/parent")) role = "PARENT";
   }
   const navItems = role ? NAV_ITEMS_BY_ROLE[role] : [];
 

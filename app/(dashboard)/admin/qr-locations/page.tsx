@@ -1,21 +1,30 @@
 "use client";
 
+import { useState } from "react";
 import { PageHeader } from "@/components/shared/page-header";
 import { Button } from "@/components/ui/button";
 import { MOCK_QR_LOCATIONS } from "@/lib/mock-data";
-import { QrCode, Plus, Download, RefreshCw, ShieldAlert } from "lucide-react";
+import { QrCode, Plus, Download, RefreshCw, ShieldAlert, Maximize2 } from "lucide-react";
 import { toast } from "sonner";
+import { DynamicQrBeaconModal } from "@/components/attendance/dynamic-qr-beacon";
 
 export default function AdminQRLocationsPage() {
+  const [selectedBeacon, setSelectedBeacon] = useState<{ code: string; label: string } | null>(null);
+
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Permanent Static QR Management"
-        description="Section 6.1 &amp; 16.4: Opaque classroom and faculty room locations. QR codes identify location, not credentials."
+        title="Permanent &amp; Dynamic QR Management"
+        description="Section 6.1 &amp; 16.4: Opaque classroom and faculty room locations. QR codes identify location with rotating nonces."
       >
-        <Button onClick={() => toast.info("New QR Location modal opened")}>
-          <Plus className="mr-2 h-4 w-4" /> Provision QR Location
-        </Button>
+        <div className="flex items-center gap-2">
+          <Button onClick={() => setSelectedBeacon({ code: "QR-COMP-CENTRAL", label: "Central Department Testing Beacon" })}>
+            <Maximize2 className="mr-2 h-4 w-4" /> Launch Dynamic Beacon Simulator
+          </Button>
+          <Button variant="outline" size="sm" onClick={() => toast.info("New QR Location modal opened")}>
+            <Plus className="mr-2 h-4 w-4" /> Provision QR Location
+          </Button>
+        </div>
       </PageHeader>
 
       <div className="rounded-xl border border-primary/20 bg-primary/5 p-4 text-xs text-muted-foreground space-y-1">
@@ -60,17 +69,17 @@ export default function AdminQRLocationsPage() {
                     <div className="flex items-center gap-1.5">
                       <Button
                         size="xs"
+                        variant="default"
+                        onClick={() => setSelectedBeacon({ code: qr.code, label: qr.label })}
+                      >
+                        <Maximize2 className="h-3 w-3 mr-1" /> Project Dynamic Beacon
+                      </Button>
+                      <Button
+                        size="xs"
                         variant="outline"
                         onClick={() => toast.success(`Generated Printable SVG poster for ${qr.label}`)}
                       >
                         <Download className="h-3 w-3 mr-1" /> Printable Poster
-                      </Button>
-                      <Button
-                        size="xs"
-                        variant="destructive"
-                        onClick={() => toast.error(`Revoked ${qr.code}. Replacement key generated.`)}
-                      >
-                        <RefreshCw className="h-3 w-3 mr-1" /> Revoke &amp; Replace
                       </Button>
                     </div>
                   </td>
@@ -80,7 +89,15 @@ export default function AdminQRLocationsPage() {
           </table>
         </div>
       </div>
+
+      {selectedBeacon && (
+        <DynamicQrBeaconModal
+          isOpen={!!selectedBeacon}
+          onClose={() => setSelectedBeacon(null)}
+          locationCode={selectedBeacon.code}
+          roomLabel={selectedBeacon.label}
+        />
+      )}
     </div>
   );
 }
-
