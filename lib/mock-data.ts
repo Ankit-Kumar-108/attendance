@@ -72,15 +72,6 @@ export const MOCK_USERS: Record<string, MockUser> = {
     employeeId: "ADMIN-SYS-001",
     designation: "Super Administrator",
   },
-  parent: {
-    id: "usr_parent_1",
-    name: "Mr. Ramesh Sharma",
-    email: "parent@department.edu",
-    role: "PARENT",
-    phone: "+91 98765 43215",
-    department: "Computer Engineering (Parent)",
-    designation: "Guardian of Rahul Sharma (TE-01)",
-  },
 };
 
 export const MOCK_STUDENTS = [
