@@ -3,12 +3,12 @@ import prisma from "@/lib/prisma";
 import { requireRole } from "@/lib/auth-guard";
 
 
-export async function PATCH(_req: NextRequest, {params}:{ params: {id:string}}) {
+export async function PATCH(_req: NextRequest, {params}:{ params: Promise<{id:string}>}) {
     try {
         const {session, error} = await requireRole("TG", "FACULTY", "HOD")
         if (error) return error
     
-        const {id} =  params
+        const {id} = await  params
     
         const leave = await prisma.leaveRequest.findUnique({
             where: {id}
@@ -18,7 +18,7 @@ export async function PATCH(_req: NextRequest, {params}:{ params: {id:string}}) 
             return NextResponse.json({error: "Leave Request Not Found!"}, {status: 404})
         }
     
-        if (leave.userId !== session.user.profileId) {
+        if (leave.userId !== session.user.id) {
             return NextResponse.json({error: "Forbidden"}, {status: 403})
         }
     
