@@ -6,8 +6,22 @@ export const leaveRequestSchema = z.object({
   endDate: z.string().min(1, "End date is required"),
   reason: z.string().min(10, "Reason must be at least 10 characters"),
 }).refine(
-  (data) => new Date(data.endDate) >= new Date(data.startDate),
-  { message: "End date must be after start date", path: ["endDate"] }
+  (data) => {
+    const start = new Date(data.startDate);
+    if (Number.isNaN(start.getTime())) return false;
+
+    const now = new Date();
+    const todayStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+    return start >= new Date(todayStr);
+  },
+  { message: "Start date cannot be in the past", path: ["startDate"] }
+).refine(
+  (data) => {
+    const start = new Date(data.startDate);
+    const end = new Date(data.endDate);
+    return !Number.isNaN(start.getTime()) && !Number.isNaN(end.getTime()) && end >= start;
+  },
+  { message: "End date must be on or after start date", path: ["endDate"] }
 );
 
 export type LeaveRequestFormData = z.infer<typeof leaveRequestSchema>;

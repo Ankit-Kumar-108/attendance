@@ -2,12 +2,12 @@
 // MVP: Web-only, manual attendance marking
 
 generator client {
-  provider = "prisma-client-js"
+  provider = "prisma-client"
+  output   = "../generated/prisma"
 }
 
 datasource db {
-  provider = "postgresql"
-  url      = env("DATABASE_URL")
+  provider = "sqlite"
 }
 
 // ============================================
@@ -158,14 +158,14 @@ model User {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  studentProfile  StudentProfile?
-  facultyProfile  FacultyProfile?
-  leaveRequests   LeaveRequest[]
-  corrections     CorrectionRequest[]
-  notifications   Notification[]
-  securityFlags   SecurityFlag[]
-  auditLogs       AuditLog[]
-  approvals       Approval[]         @relation("Approver")
+  studentProfile StudentProfile?
+  facultyProfile FacultyProfile?
+  leaveRequests  LeaveRequest[]
+  corrections    CorrectionRequest[]
+  notifications  Notification[]
+  securityFlags  SecurityFlag[]
+  auditLogs      AuditLog[]
+  approvals      Approval[]          @relation("Approver")
 
   @@index([role])
   @@index([email])
@@ -179,29 +179,29 @@ model Department {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  academicYears    AcademicYear[]
-  facultyProfiles  FacultyProfile[]
+  academicYears      AcademicYear[]
+  facultyProfiles    FacultyProfile[]
   attendancePolicies AttendancePolicy[]
 }
 
 model AcademicYear {
   id           String   @id @default(cuid())
-  name         String   // FE, SE, TE, BE
-  year         String   // 2024-25
+  name         String // FE, SE, TE, BE
+  year         String // 2024-25
   departmentId String
   isActive     Boolean  @default(true)
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
 
-  department      Department        @relation(fields: [departmentId], references: [id])
-  batches         Batch[]
-  subjects        Subject[]
-  classSchedules  ClassSchedule[]
-  calendarEntries AcademicCalendar[]
-  qrLocations     QRLocation[]
-  studentProfiles StudentProfile[]
+  department         Department          @relation(fields: [departmentId], references: [id])
+  batches            Batch[]
+  subjects           Subject[]
+  classSchedules     ClassSchedule[]
+  calendarEntries    AcademicCalendar[]
+  qrLocations        QRLocation[]
+  studentProfiles    StudentProfile[]
   subjectAssignments SubjectAssignment[]
-  tgAssignments   TGAssignment[]
+  tgAssignments      TGAssignment[]
 
   @@unique([name, year, departmentId])
   @@index([departmentId])
@@ -214,10 +214,10 @@ model Batch {
   createdAt      DateTime @default(now())
   updatedAt      DateTime @updatedAt
 
-  academicYear   AcademicYear    @relation(fields: [academicYearId], references: [id])
-  sections       Section[]
+  academicYear    AcademicYear     @relation(fields: [academicYearId], references: [id])
+  sections        Section[]
   studentProfiles StudentProfile[]
-  tgAssignments  TGAssignment[]
+  tgAssignments   TGAssignment[]
 
   @@unique([name, academicYearId])
   @@index([academicYearId])
@@ -252,13 +252,13 @@ model StudentProfile {
   createdAt      DateTime @default(now())
   updatedAt      DateTime @updatedAt
 
-  user            User                   @relation(fields: [userId], references: [id], onDelete: Cascade)
-  academicYear    AcademicYear           @relation(fields: [academicYearId], references: [id])
-  batch           Batch                  @relation(fields: [batchId], references: [id])
-  section         Section?               @relation(fields: [sectionId], references: [id])
-  dailyAttendance StudentDailyAttendance[]
+  user             User                     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  academicYear     AcademicYear             @relation(fields: [academicYearId], references: [id])
+  batch            Batch                    @relation(fields: [batchId], references: [id])
+  section          Section?                 @relation(fields: [sectionId], references: [id])
+  dailyAttendance  StudentDailyAttendance[]
   attendanceEvents AttendanceEvent[]
-  devices         Device[]
+  devices          Device[]
 
   @@index([academicYearId])
   @@index([batchId])
@@ -273,8 +273,8 @@ model FacultyProfile {
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
 
-  user               User                    @relation(fields: [userId], references: [id], onDelete: Cascade)
-  department         Department              @relation(fields: [departmentId], references: [id])
+  user               User                     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  department         Department               @relation(fields: [departmentId], references: [id])
   subjectAssignments SubjectAssignment[]
   tgAssignments      TGAssignment[]
   classSchedules     ClassSchedule[]
@@ -353,9 +353,9 @@ model ClassSchedule {
   academicYearId String
   subjectId      String
   facultyId      String
-  dayOfWeek      Int      // 0=Sunday, 1=Monday, ..., 6=Saturday
-  startTime      String   // "09:00"
-  endTime        String   // "10:00"
+  dayOfWeek      Int // 0=Sunday, 1=Monday, ..., 6=Saturday
+  startTime      String // "09:00"
+  endTime        String // "10:00"
   room           String?
   isActive       Boolean  @default(true)
   version        Int      @default(1)
@@ -373,14 +373,14 @@ model ClassSchedule {
 }
 
 model AcademicCalendar {
-  id                     String   @id @default(cuid())
-  date                   DateTime @db.Date
-  academicYearId         String
-  dayType                DayType  @default(WORKING)
-  description            String?
-  isEligibleForAttendance Boolean @default(true)
-  createdAt              DateTime @default(now())
-  updatedAt              DateTime @updatedAt
+  id                      String   @id @default(cuid())
+  date                    DateTime
+  academicYearId          String
+  dayType                 DayType  @default(WORKING)
+  description             String?
+  isEligibleForAttendance Boolean  @default(true)
+  createdAt               DateTime @default(now())
+  updatedAt               DateTime @updatedAt
 
   academicYear AcademicYear @relation(fields: [academicYearId], references: [id])
 
@@ -415,7 +415,7 @@ model AttendancePolicy {
 model AttendanceEvent {
   id               String           @id @default(cuid())
   studentProfileId String
-  date             DateTime         @db.Date
+  date             DateTime
   timestamp        DateTime         @default(now())
   source           AttendanceSource @default(MANUAL)
   rawData          Json?
@@ -434,7 +434,7 @@ model AttendanceEvent {
 model StudentDailyAttendance {
   id               String           @id @default(cuid())
   studentProfileId String
-  date             DateTime         @db.Date
+  date             DateTime
   status           AttendanceStatus @default(ABSENT)
   markedById       String?
   markedAt         DateTime?
@@ -454,12 +454,12 @@ model StudentDailyAttendance {
 // ============================================
 
 model FacultyPresenceEvent {
-  id             String   @id @default(cuid())
-  facultyId      String
-  date           DateTime @db.Date
-  scanType       ScanType
-  timestamp      DateTime @default(now())
-  createdAt      DateTime @default(now())
+  id        String   @id @default(cuid())
+  facultyId String
+  date      DateTime
+  scanType  ScanType
+  timestamp DateTime @default(now())
+  createdAt DateTime @default(now())
 
   faculty FacultyProfile @relation(fields: [facultyId], references: [id])
 
@@ -469,7 +469,7 @@ model FacultyPresenceEvent {
 model FacultyDailyAttendance {
   id              String                  @id @default(cuid())
   facultyId       String
-  date            DateTime                @db.Date
+  date            DateTime
   status          FacultyAttendanceStatus @default(ABSENT)
   entryTime       DateTime?
   exitTime        DateTime?
@@ -493,25 +493,25 @@ model FacultyDailyAttendance {
 // ============================================
 
 model TeachingSession {
-  id                   String                @id @default(cuid())
-  classScheduleId      String
-  facultyId            String
-  substituteFacultyId  String?
-  date                 DateTime              @db.Date
-  scheduledStart       String                // "09:00"
-  scheduledEnd         String                // "10:00"
-  actualStart          DateTime?
-  actualEnd            DateTime?
-  actualDurationMins   Int?
-  status               TeachingSessionStatus @default(SCHEDULED)
-  isSubstituted        Boolean               @default(false)
-  isLateStart          Boolean               @default(false)
-  remarks              String?
-  createdAt            DateTime              @default(now())
-  updatedAt            DateTime              @updatedAt
+  id                  String                @id @default(cuid())
+  classScheduleId     String
+  facultyId           String
+  substituteFacultyId String?
+  date                DateTime
+  scheduledStart      String // "09:00"
+  scheduledEnd        String // "10:00"
+  actualStart         DateTime?
+  actualEnd           DateTime?
+  actualDurationMins  Int?
+  status              TeachingSessionStatus @default(SCHEDULED)
+  isSubstituted       Boolean               @default(false)
+  isLateStart         Boolean               @default(false)
+  remarks             String?
+  createdAt           DateTime              @default(now())
+  updatedAt           DateTime              @updatedAt
 
-  classSchedule     ClassSchedule  @relation(fields: [classScheduleId], references: [id])
-  faculty           FacultyProfile @relation("RegularFaculty", fields: [facultyId], references: [id])
+  classSchedule     ClassSchedule   @relation(fields: [classScheduleId], references: [id])
+  faculty           FacultyProfile  @relation("RegularFaculty", fields: [facultyId], references: [id])
   substituteFaculty FacultyProfile? @relation("SubstituteFaculty", fields: [substituteFacultyId], references: [id])
 
   @@index([date])
@@ -528,7 +528,7 @@ model Substitution {
   originalFacultyId   String
   substituteFacultyId String
   classScheduleId     String
-  date                DateTime           @db.Date
+  date                DateTime
   type                SubstitutionType   @default(PLANNED)
   reason              String?
   status              SubstitutionStatus @default(PENDING)
@@ -551,16 +551,16 @@ model Substitution {
 // ============================================
 
 model LeaveRequest {
-  id         String      @id @default(cuid())
-  userId     String
-  leaveType  LeaveType
-  startDate  DateTime    @db.Date
-  endDate    DateTime    @db.Date
-  reason     String
-  status     LeaveStatus @default(PENDING_TG)
-  documents  String[]    // file paths
-  createdAt  DateTime    @default(now())
-  updatedAt  DateTime    @updatedAt
+  id        String      @id @default(cuid())
+  userId    String
+  leaveType LeaveType
+  startDate DateTime
+  endDate   DateTime
+  reason    String
+  status    LeaveStatus @default(PENDING_TG)
+  documents Json        @default("[]") // file paths
+  createdAt DateTime    @default(now())
+  updatedAt DateTime    @updatedAt
 
   user      User       @relation(fields: [userId], references: [id])
   approvals Approval[]
@@ -576,11 +576,11 @@ model LeaveRequest {
 model CorrectionRequest {
   id              String           @id @default(cuid())
   userId          String
-  targetDate      DateTime         @db.Date
+  targetDate      DateTime
   currentStatus   String
   requestedStatus String
   reason          String
-  evidence        String[]         // file paths
+  evidence        Json             @default("[]") // file paths
   status          CorrectionStatus @default(PENDING)
   createdAt       DateTime         @default(now())
   updatedAt       DateTime         @updatedAt
@@ -632,27 +632,27 @@ model QRLocation {
 }
 
 model HardwareNode {
-  id           String   @id @default(cuid())
-  nodeId       String   @unique
-  label        String
-  firmwareVer  String?
-  location     String?
-  isOnline     Boolean  @default(false)
-  lastSeen     DateTime?
-  isActive     Boolean  @default(true)
-  createdAt    DateTime @default(now())
-  updatedAt    DateTime @updatedAt
+  id          String    @id @default(cuid())
+  nodeId      String    @unique
+  label       String
+  firmwareVer String?
+  location    String?
+  isOnline    Boolean   @default(false)
+  lastSeen    DateTime?
+  isActive    Boolean   @default(true)
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
 
   attendanceEvents AttendanceEvent[]
 }
 
 model Device {
-  id               String   @id @default(cuid())
+  id               String    @id @default(cuid())
   studentProfileId String
   deviceIdentifier String
   publicKey        String?
-  isActive         Boolean  @default(true)
-  registeredAt     DateTime @default(now())
+  isActive         Boolean   @default(true)
+  registeredAt     DateTime  @default(now())
   revokedAt        DateTime?
   revokeReason     String?
 
@@ -727,17 +727,16 @@ model AuditLog {
 // ============================================
 
 model EdgeSyncEvent {
-  id          String   @id @default(cuid())
-  eventId     String   @unique
-  eventType   String
-  payload     Json
-  isSynced    Boolean  @default(false)
-  syncedAt    DateTime?
-  retryCount  Int      @default(0)
-  lastError   String?
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  id         String    @id @default(cuid())
+  eventId    String    @unique
+  eventType  String
+  payload    Json
+  isSynced   Boolean   @default(false)
+  syncedAt   DateTime?
+  retryCount Int       @default(0)
+  lastError  String?
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
 
   @@index([isSynced])
 }
-

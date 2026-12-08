@@ -11,20 +11,18 @@ export const APP_DESCRIPTION = "Department Attendance & Academic Monitoring Syst
 export const ROLE_LABELS: Record<Role, string> = {
   STUDENT: "Student",
   FACULTY: "Faculty",
-  TG: "Teacher Guardian",
+  TG: "Faculty & TG",
   HOD: "Head of Department",
   SUPER_ADMIN: "Super Admin",
-  PARENT: "Parent / Guardian",
 };
 
 // Role-based home routes
 export const ROLE_HOME_ROUTES: Record<Role, string> = {
   STUDENT: "/student",
   FACULTY: "/faculty",
-  TG: "/tg",
+  TG: "/faculty",
   HOD: "/hod",
   SUPER_ADMIN: "/admin",
-  PARENT: "/parent",
 };
 
 // Days of week
@@ -108,15 +106,15 @@ export const FACULTY_NAV_ITEMS: NavItem[] = [
 ];
 
 export const TG_NAV_ITEMS: NavItem[] = [
-  { title: "Dashboard", href: "/tg", icon: "LayoutDashboard" },
+  { title: "TG Cohort", href: "/tg", icon: "LayoutDashboard" },
   { title: "Students", href: "/tg/students", icon: "Users" },
-  { title: "Attendance", href: "/tg/attendance", icon: "CalendarCheck" },
+  { title: "Cohort Attendance", href: "/tg/attendance", icon: "CalendarCheck" },
   { title: "Leave Approvals", href: "/tg/leave-approvals", icon: "ClipboardCheck" },
   { title: "Corrections", href: "/tg/corrections", icon: "FileEdit" },
   { title: "Parent Comms", href: "/tg/parent-comms", icon: "MessageSquare" },
   { title: "Condonations", href: "/tg/condonation", icon: "FileCheck" },
-  { title: "Substitutions", href: "/tg/substitutions", icon: "ArrowLeftRight" },
-  { title: "Timetable", href: "/tg/timetable", icon: "Clock" },
+  { title: "TG Substitutions", href: "/tg/substitutions", icon: "ArrowLeftRight" },
+  { title: "Cohort Timetable", href: "/tg/timetable", icon: "Clock" },
   { title: "Missed Lectures", href: "/tg/missed-lectures", icon: "AlertTriangle" },
   { title: "Attendance Deficit", href: "/tg/attendance-deficit", icon: "TrendingDown" },
 ];
@@ -160,19 +158,11 @@ export const ADMIN_NAV_ITEMS: NavItem[] = [
   { title: "Audit Log", href: "/admin/audit-log", icon: "ScrollText" },
 ];
 
-export const PARENT_NAV_ITEMS: NavItem[] = [
-  { title: "Parent Portal", href: "/parent", icon: "LayoutDashboard" },
-  { title: "Daily Attendance", href: "/parent/attendance", icon: "CalendarCheck" },
-  { title: "Deficit Notices", href: "/parent/notices", icon: "ShieldAlert" },
-  { title: "Contact TG", href: "/parent/contact", icon: "MessageSquare" },
-];
-
 export const NAV_ITEMS_BY_ROLE: Record<Role, NavItem[]> = {
   STUDENT: STUDENT_NAV_ITEMS,
   FACULTY: FACULTY_NAV_ITEMS,
-  TG: TG_NAV_ITEMS,
+  TG: FACULTY_NAV_ITEMS,
   HOD: HOD_NAV_ITEMS,
   SUPER_ADMIN: ADMIN_NAV_ITEMS,
-  PARENT: PARENT_NAV_ITEMS,
 };
 

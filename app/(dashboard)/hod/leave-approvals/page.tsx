@@ -1,114 +1,351 @@
 "use client";
 
-import { useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { PageHeader } from "@/components/shared/page-header";
 import { StatusBadge } from "@/components/shared/status-badge";
 import { Button } from "@/components/ui/button";
-import { Check, X, ShieldCheck } from "lucide-react";
+import { TableSkeleton } from "@/components/shared/loading-skeleton";
+import { EmptyState } from "@/components/shared/empty-state";
+import InfiniteScrollTrigger from "@/components/shared/infinite-scroll-trigger";
+import { getDaysInclusive } from "@/lib/utils";
+import { Check, X, FileText, Eye } from "lucide-react";
 import { toast } from "sonner";
+import { UserAvatar } from "@/components/shared/user-avatar";
+import {
+  LeaveReviewModal,
+  type LeaveReviewItem,
+} from "@/components/leave/leave-review-modal";
+
+type HODLeave = LeaveReviewItem & {
+  user: NonNullable<LeaveReviewItem["user"]> & { role: string };
+};
 
 export default function HODLeaveApprovalsPage() {
-  const [requests, setRequests] = useState([
-    {
-      id: "hl_1",
-      applicant: "Prof. Anjali Verma",
-      role: "FACULTY",
-      type: "CASUAL",
-      dates: "2026-11-20 to 2026-11-20 (1 Day)",
-      reason: "Personal family commitment in hometown",
-      stage: "Direct HOD Review (Section 13.2)",
-      status: "PENDING_HOD",
-    },
-    {
-      id: "hl_2",
-      applicant: "Rahul Sharma (TE-A)",
-      role: "STUDENT",
-      type: "SICK",
-      dates: "2026-11-15 to 2026-11-17 (3 Days)",
-      reason: "Viral fever; recommended for approval by Dr. Rajesh Kulkarni (TG)",
-      stage: "Stage 2 Final HOD Sign-off (Section 13.1)",
-      status: "PENDING_HOD",
-    },
-  ]);
+  const [requests, setRequests] = useState<HODLeave[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [acting, setActing] = useState<{ id: string; action: "APPROVE" | "REJECT" } | null>(null);
+  const [hasMore, setHasMore] = useState(false);
+  const [nextCursor, setNextCursor] = useState<string | null>(null);
+  const [isLoadingMore, setIsLoadingMore] = useState(false);
+  const [selectedLeave, setSelectedLeave] = useState<HODLeave | null>(null);
+  const tableContainerRef = useRef<HTMLDivElement | null>(null);
 
-  const handleDecision = (id: string, action: "APPROVE" | "REJECT") => {
-    setRequests(
-      requests.map((r) =>
-        r.id === id ? { ...r, status: action === "APPROVE" ? "APPROVED" : "REJECTED" } : r
-      )
-    );
-    if (action === "APPROVE") {
-      toast.success("Leave finalized and approved by HOD! Attendance denominator adjusted.");
-    } else {
-      toast.error("Leave request formally rejected by HOD.");
+  useEffect(() => {
+    const fetchLeaves = async () => {
+      try {
+        const res = await fetch("/api/hod/leaves?limit=10");
+        if (!res.ok) {
+          toast.error("Failed to fetch leave approvals");
+          return;
+        }
+        const result = (await res.json()) as {
+          data: HODLeave[];
+          hasMore: boolean;
+          nextCursor: string | null;
+        };
+        setRequests(result.data ?? []);
+        setHasMore(Boolean(result.hasMore));
+        setNextCursor(result.nextCursor ?? null);
+      } catch {
+        toast.error("Failed to fetch leave approvals");
+      } finally {
+        setIsLoading(false);
+      }
+    };
+    fetchLeaves();
+  }, []);
+
+  const loadMore = useCallback(async () => {
+    if (!hasMore || isLoadingMore || !nextCursor) return;
+    setIsLoadingMore(true);
+    try {
+      const res = await fetch(`/api/hod/leaves?cursor=${nextCursor}&limit=10`);
+      if (!res.ok) return;
+      const result = (await res.json()) as {
+        data: HODLeave[];
+        hasMore: boolean;
+        nextCursor: string | null;
+      };
+      setRequests((prev) => [...prev, ...(result.data ?? [])]);
+      setHasMore(Boolean(result.hasMore));
+      setNextCursor(result.nextCursor ?? null);
+    } finally {
+      setIsLoadingMore(false);
+    }
+  }, [hasMore, isLoadingMore, nextCursor]);
+
+  const handleDecision = async (
+    id: string,
+    action: "APPROVE" | "REJECT",
+    remarks?: string
+  ) => {
+    setActing({ id, action });
+    try {
+      const res = await fetch(`/api/hod/leaves/${id}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action,
+          ...(remarks ? { remarks } : {}),
+        }),
+      });
+      const result = (await res.json()) as {
+        data?: Omit<HODLeave, "user">;
+        error?: string;
+      };
+      if (!res.ok || !result.data) {
+        toast.error(result.error || "Failed to update leave status");
+        return;
+      }
+
+      setRequests((prev) =>
+        prev.map((r) => (r.id === id ? { ...r, ...result.data!, user: r.user } : r))
+      );
+      setSelectedLeave((prev) =>
+        prev?.id === id ? { ...prev, ...result.data!, user: prev.user } : prev
+      );
+
+      if (action === "APPROVE") {
+        toast.success("Leave approved by HOD! Attendance updated.");
+      } else {
+        toast.error("Leave request rejected by HOD.");
+      }
+    } catch {
+      toast.error("Failed to update leave status");
+    } finally {
+      setActing(null);
     }
   };
+
+  const canReview = (status: string) =>
+    status === "PENDING_HOD" || status === "PENDING_TG";
 
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Leave Approvals &amp; Final Sign-Off"
-        description="Section 13: Final departmental authority for faculty leave (direct) and student leave (stage 2 after TG approval)"
+        title="Leave Approvals & Final Sign-Off"
+        description="Department authority for faculty leave (primary) and student leave approvals"
       />
 
       <div className="rounded-xl border bg-card shadow-sm overflow-hidden">
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-sm">
-            <thead className="border-b bg-muted/40 text-xs font-semibold uppercase text-muted-foreground">
-              <tr>
-                <th className="px-4 py-3">Applicant &amp; Role</th>
-                <th className="px-4 py-3">Leave Category</th>
-                <th className="px-4 py-3">Dates &amp; Duration</th>
-                <th className="px-4 py-3">Reason &amp; Stage Note</th>
-                <th className="px-4 py-3">Status</th>
-                <th className="px-4 py-3">HOD Executive Decision</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y">
-              {requests.map((r) => (
-                <tr key={r.id} className="hover:bg-muted/30 transition">
-                  <td className="px-4 py-3 font-semibold text-xs">
-                    <div>{r.applicant}</div>
-                    <div className="text-[10px] text-muted-foreground uppercase">{r.role}</div>
-                  </td>
-                  <td className="px-4 py-3 text-xs">{r.type} LEAVE</td>
-                  <td className="px-4 py-3 text-xs text-muted-foreground">{r.dates}</td>
-                  <td className="px-4 py-3 text-xs max-w-sm text-muted-foreground">
-                    <div>{r.reason}</div>
-                    <div className="text-[10px] text-primary mt-0.5">{r.stage}</div>
-                  </td>
-                  <td className="px-4 py-3">
-                    <StatusBadge status={r.status} />
-                  </td>
-                  <td className="px-4 py-3">
-                    {r.status === "PENDING_HOD" ? (
-                      <div className="flex items-center gap-1.5">
-                        <Button
-                          size="xs"
-                          className="bg-green-600 hover:bg-green-700"
-                          onClick={() => handleDecision(r.id, "APPROVE")}
-                        >
-                          <Check className="mr-1 h-3.5 w-3.5" /> Final Approve
-                        </Button>
-                        <Button
-                          size="xs"
-                          variant="destructive"
-                          onClick={() => handleDecision(r.id, "REJECT")}
-                        >
-                          <X className="mr-1 h-3.5 w-3.5" /> Reject
-                        </Button>
-                      </div>
-                    ) : (
-                      <span className="text-xs text-muted-foreground italic">Executive Decision Logged</span>
-                    )}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+        <div className="p-4 border-b">
+          <h2 className="text-sm font-semibold">Department Leave Requests</h2>
         </div>
+
+        {isLoading ? (
+          <div className="p-4">
+            <TableSkeleton rows={4} columns={6} />
+          </div>
+        ) : requests.length === 0 ? (
+          <EmptyState
+            title="No Leave Requests Found"
+            description="Pending faculty and student leave requests will appear here."
+            icon={<FileText className="h-8 w-8" />}
+          />
+        ) : (
+          <div
+            ref={tableContainerRef}
+            className="max-h-[65vh] md:max-h-[480px] overflow-y-auto overflow-x-auto"
+          >
+            {/* Mobile Cards */}
+            <div className="divide-y md:hidden">
+              {requests.map((r) => {
+                const isRowActing = acting?.id === r.id;
+                return (
+                  <div key={r.id} className="p-4 space-y-2.5">
+                    <div className="flex items-start justify-between gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setSelectedLeave(r)}
+                        className="flex items-center gap-2.5 text-left min-w-0 group"
+                      >
+                        <UserAvatar
+                          name={r.user.name}
+                          avatarUrl={r.user.avatarUrl}
+                          size="md"
+                        />
+                        <div className="min-w-0">
+                          <div className="font-semibold text-sm truncate group-hover:text-primary transition">
+                            {r.user.name}
+                          </div>
+                          <div className="text-[11px] text-muted-foreground uppercase truncate">
+                            {r.user.role} • {r.leaveType} LEAVE
+                          </div>
+                        </div>
+                      </button>
+                      <StatusBadge status={r.status} />
+                    </div>
+                    <div className="text-xs text-muted-foreground">
+                      {new Date(r.startDate).toDateString()} to{" "}
+                      {new Date(r.endDate).toDateString()} (
+                      {getDaysInclusive(r.startDate, r.endDate)} Day(s))
+                    </div>
+                    <p className="text-xs text-foreground/90 line-clamp-2">{r.reason}</p>
+                    <div className="flex flex-wrap items-center gap-2 pt-1">
+                      <Button
+                        size="xs"
+                        variant="outline"
+                        onClick={() => setSelectedLeave(r)}
+                      >
+                        <Eye className="mr-1 h-3.5 w-3.5" /> Inspect
+                      </Button>
+                      {canReview(r.status) && (
+                        <>
+                          <Button
+                            size="xs"
+                            className="bg-green-600 hover:bg-green-700 flex-1"
+                            loading={isRowActing && acting?.action === "APPROVE"}
+                            disabled={isRowActing}
+                            onClick={() => handleDecision(r.id, "APPROVE")}
+                          >
+                            {isRowActing && acting?.action === "APPROVE" ? null : (
+                              <Check className="mr-1 h-3.5 w-3.5" />
+                            )}
+                            Approve
+                          </Button>
+                          <Button
+                            size="xs"
+                            variant="destructive"
+                            className="flex-1"
+                            loading={isRowActing && acting?.action === "REJECT"}
+                            disabled={isRowActing}
+                            onClick={() => handleDecision(r.id, "REJECT")}
+                          >
+                            {isRowActing && acting?.action === "REJECT" ? null : (
+                              <X className="mr-1 h-3.5 w-3.5" />
+                            )}
+                            Reject
+                          </Button>
+                        </>
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+
+            {/* Desktop Table */}
+            <table className="hidden md:table w-full text-left text-sm">
+              <thead className="sticky top-0 z-10 border-b bg-muted text-xs font-semibold uppercase text-muted-foreground">
+                <tr>
+                  <th className="px-4 py-3">Applicant &amp; Role</th>
+                  <th className="px-4 py-3">Leave Category</th>
+                  <th className="px-4 py-3">Dates &amp; Duration</th>
+                  <th className="px-4 py-3">Reason</th>
+                  <th className="px-4 py-3">Status</th>
+                  <th className="px-4 py-3">HOD Decision</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y">
+                {requests.map((r) => {
+                  const isRowActing = acting?.id === r.id;
+                  return (
+                    <tr key={r.id} className="hover:bg-muted/30 transition">
+                      <td className="px-4 py-3 text-xs">
+                        <button
+                          type="button"
+                          onClick={() => setSelectedLeave(r)}
+                          className="flex items-center gap-2.5 text-left group"
+                        >
+                          <UserAvatar
+                            name={r.user.name}
+                            avatarUrl={r.user.avatarUrl}
+                            size="sm"
+                          />
+                          <div>
+                            <div className="font-semibold group-hover:text-primary group-hover:underline transition">
+                              {r.user.name}
+                            </div>
+                            <div className="text-[10px] text-muted-foreground uppercase">
+                              {r.user.role}
+                            </div>
+                          </div>
+                        </button>
+                      </td>
+                      <td className="px-4 py-3 text-xs">{r.leaveType} LEAVE</td>
+                      <td className="px-4 py-3 text-xs">
+                        <div>
+                          {new Date(r.startDate).toDateString()} to{" "}
+                          {new Date(r.endDate).toDateString()}
+                        </div>
+                        <div className="text-muted-foreground">
+                          {getDaysInclusive(r.startDate, r.endDate)} Day(s)
+                        </div>
+                      </td>
+                      <td className="px-4 py-3 text-xs max-w-sm text-muted-foreground">
+                        <p className="line-clamp-2">{r.reason}</p>
+                      </td>
+                      <td className="px-4 py-3">
+                        <StatusBadge status={r.status} />
+                      </td>
+                      <td className="px-4 py-3">
+                        <div className="flex items-center gap-1.5">
+                          <Button
+                            size="xs"
+                            variant="ghost"
+                            onClick={() => setSelectedLeave(r)}
+                          >
+                            <Eye className="mr-1 h-3.5 w-3.5" /> Details
+                          </Button>
+                          {canReview(r.status) ? (
+                            <>
+                              <Button
+                                size="xs"
+                                className="bg-green-600 hover:bg-green-700"
+                                loading={isRowActing && acting?.action === "APPROVE"}
+                                disabled={isRowActing}
+                                onClick={() => handleDecision(r.id, "APPROVE")}
+                              >
+                                {isRowActing && acting?.action === "APPROVE" ? null : (
+                                  <Check className="mr-1 h-3.5 w-3.5" />
+                                )}
+                                Approve
+                              </Button>
+                              <Button
+                                size="xs"
+                                variant="destructive"
+                                loading={isRowActing && acting?.action === "REJECT"}
+                                disabled={isRowActing}
+                                onClick={() => handleDecision(r.id, "REJECT")}
+                              >
+                                {isRowActing && acting?.action === "REJECT" ? null : (
+                                  <X className="mr-1 h-3.5 w-3.5" />
+                                )}
+                                Reject
+                              </Button>
+                            </>
+                          ) : (
+                            <span className="text-xs text-muted-foreground italic">
+                              Logged
+                            </span>
+                          )}
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+
+            <InfiniteScrollTrigger
+              hasMore={hasMore}
+              isLoadingMore={isLoadingMore}
+              onLoadMore={loadMore}
+              rootMargin="100px"
+              scrollContainerRef={tableContainerRef}
+            />
+          </div>
+        )}
       </div>
+
+      <LeaveReviewModal
+        leave={selectedLeave}
+        onClose={() => setSelectedLeave(null)}
+        canReview={selectedLeave ? canReview(selectedLeave.status) : false}
+        isSubmitting={Boolean(selectedLeave) && acting?.id === selectedLeave?.id}
+        submittingAction={acting?.id === selectedLeave?.id ? acting?.action ?? null : null}
+        onDecision={handleDecision}
+      />
     </div>
   );
 }
-

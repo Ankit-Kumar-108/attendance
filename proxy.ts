@@ -9,7 +9,7 @@ const { auth } = NextAuth(authConfig);
 // Route access control
 const ROLE_ROUTE_MAP: Record<string, Role[]> = {
   "/student": ["STUDENT"],
-  "/faculty": ["FACULTY"],
+  "/faculty": ["FACULTY", "TG", "HOD"],
   "/tg": ["TG"],
   "/hod": ["HOD"],
   "/admin": ["SUPER_ADMIN"],
@@ -42,12 +42,14 @@ export default auth((req) => {
     return NextResponse.redirect(loginUrl);
   }
 
-  const userRole = (session.user as unknown as { role?: Role }).role;
+  const userRole = session.user.role;
+  const isTG = userRole !== "HOD" && (Boolean(session.user.isTG) || userRole === "TG");
 
   // 4. Check role-based route permissions
   for (const [routePrefix, allowedRoles] of Object.entries(ROLE_ROUTE_MAP)) {
     if (pathname.startsWith(routePrefix)) {
-      if (userRole && !allowedRoles.includes(userRole)) {
+      const hasTgAccess = routePrefix === "/tg" && isTG && (userRole === "FACULTY" || userRole === "TG");
+      if (userRole && !allowedRoles.includes(userRole) && !hasTgAccess) {
         const homeRoute = ROLE_HOME_ROUTES[userRole] || "/login";
         return NextResponse.redirect(new URL(homeRoute, req.url));
       }
@@ -66,6 +68,6 @@ export default auth((req) => {
 
 export const config = {
   matcher: [
-    "/((?!api/auth|_next/static|_next/image|favicon.ico|public).*)",
+    "/((?!api|_next/static|_next/image|favicon.ico|public).*)",
   ],
 };

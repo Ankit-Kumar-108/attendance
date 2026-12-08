@@ -9,11 +9,11 @@ export default function DashboardLayout({
   children: React.ReactNode;
 }) {
   return (
-    <div className="min-h-screen bg-background">
+    <div className="min-h-screen bg-background overflow-x-hidden">
       <AppSidebar />
-      <div className="lg:pl-64 transition-all duration-300">
+      <div className="min-w-0 lg:pl-64 transition-all duration-300">
         <AppHeader />
-        <main className="p-6">{children}</main>
+        <main className="p-4 sm:p-6">{children}</main>
       </div>
     </div>
   );

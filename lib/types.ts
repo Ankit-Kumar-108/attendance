@@ -2,7 +2,7 @@
 // Shared Types & Interfaces
 // ============================================
 
-export type Role = "STUDENT" | "FACULTY" | "TG" | "HOD" | "SUPER_ADMIN" | "PARENT";
+export type Role = "STUDENT" | "FACULTY" | "TG" | "HOD" | "SUPER_ADMIN";
 
 export interface SessionUser {
   id: string;

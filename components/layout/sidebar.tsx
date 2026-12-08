@@ -4,7 +4,13 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useSession, signOut } from "next-auth/react";
 import { cn } from "@/lib/utils";
-import { NAV_ITEMS_BY_ROLE, APP_NAME, ROLE_LABELS } from "@/lib/constants";
+import {
+  NAV_ITEMS_BY_ROLE,
+  FACULTY_NAV_ITEMS,
+  TG_NAV_ITEMS,
+  APP_NAME,
+  ROLE_LABELS,
+} from "@/lib/constants";
 import type { Role, NavItem } from "@/lib/types";
 import {
   LayoutDashboard, CalendarCheck, Calendar, BarChart3, CalendarOff,
@@ -29,14 +35,27 @@ const iconMap: Record<string, React.ComponentType<{ className?: string }>> = {
   MessageSquare, FileCheck, Award, FileX, Upload,
 };
 
-function NavLink({ item, collapsed }: { item: NavItem; collapsed: boolean }) {
+const PORTAL_ROOTS = new Set(["/", "/student", "/faculty", "/tg", "/hod", "/admin"]);
+
+function NavLink({
+  item,
+  collapsed,
+  onNavigate,
+}: {
+  item: NavItem;
+  collapsed: boolean;
+  onNavigate?: () => void;
+}) {
   const pathname = usePathname();
-  const isActive = pathname === item.href || (item.href !== "/" && pathname.startsWith(item.href + "/"));
+  const isActive = PORTAL_ROOTS.has(item.href)
+    ? pathname === item.href
+    : pathname === item.href || pathname.startsWith(item.href + "/");
   const Icon = iconMap[item.icon] || LayoutDashboard;
 
   return (
     <Link
       href={item.href}
+      onClick={onNavigate}
       className={cn(
         "flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors",
         isActive
@@ -64,31 +83,52 @@ export function AppSidebar() {
   const [mobileOpen, setMobileOpen] = useState(false);
 
   // Read role from session or infer from URL route to avoid flicker
-  let role = (session?.user as { role?: Role })?.role;
+  let role = session?.user?.role;
   if (!role) {
     if (pathname.startsWith("/student")) role = "STUDENT";
     else if (pathname.startsWith("/faculty")) role = "FACULTY";
     else if (pathname.startsWith("/tg")) role = "TG";
     else if (pathname.startsWith("/hod")) role = "HOD";
     else if (pathname.startsWith("/admin")) role = "SUPER_ADMIN";
-    else if (pathname.startsWith("/parent")) role = "PARENT";
   }
-  const navItems = role ? NAV_ITEMS_BY_ROLE[role] : [];
+
+  const isTG =
+    role !== "HOD" &&
+    (Boolean(session?.user?.isTG) || role === "TG" || pathname.startsWith("/tg"));
+
+  const navSections: { label?: string; items: NavItem[] }[] = [];
+  if (role === "FACULTY" || role === "TG") {
+    navSections.push({ label: "Teaching", items: FACULTY_NAV_ITEMS });
+    if (isTG) {
+      navSections.push({ label: "Teacher Guardian", items: TG_NAV_ITEMS });
+    }
+  } else if (role === "HOD") {
+    navSections.push({ label: "Department (HOD)", items: NAV_ITEMS_BY_ROLE.HOD });
+    navSections.push({
+      label: "My Teaching",
+      items: FACULTY_NAV_ITEMS.map((item) =>
+        item.href === "/faculty" ? { ...item, title: "Teaching Hub" } : item
+      ),
+    });
+  } else if (role) {
+    navSections.push({ items: NAV_ITEMS_BY_ROLE[role] });
+  }
+
+  const roleSubtitle =
+    role === "FACULTY" && isTG ? ROLE_LABELS.TG : role ? ROLE_LABELS[role] : "";
 
   const sidebarContent = (
     <div className="flex h-full flex-col">
       {/* Logo */}
       <div className={cn("flex h-16 items-center border-b px-4", collapsed && "justify-center px-2")}>
         {!collapsed ? (
-          <Link href="/" className="flex items-center gap-2">
+          <Link href="/" onClick={() => setMobileOpen(false)} className="flex items-center gap-2">
             <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary">
               <CalendarCheck className="h-4 w-4 text-primary-foreground" />
             </div>
             <div>
               <h1 className="text-sm font-bold">{APP_NAME}</h1>
-              <p className="text-[10px] text-muted-foreground">
-                {role ? ROLE_LABELS[role] : ""}
-              </p>
+              <p className="text-[10px] text-muted-foreground">{roleSubtitle}</p>
             </div>
           </Link>
         ) : (
@@ -99,12 +139,24 @@ export function AppSidebar() {
       </div>
 
       {/* Nav Items */}
-      <nav className="flex-1 overflow-y-auto px-3 py-4">
-        <div className="space-y-1">
-          {navItems.map((item) => (
-            <NavLink key={item.href} item={item} collapsed={collapsed} />
-          ))}
-        </div>
+      <nav className="flex-1 overflow-y-auto px-3 py-4 space-y-5">
+        {navSections.map((section, idx) => (
+          <div key={section.label || idx} className="space-y-1">
+            {section.label && !collapsed && (
+              <p className="px-3 pb-1 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+                {section.label}
+              </p>
+            )}
+            {section.items.map((item) => (
+              <NavLink
+                key={item.href}
+                item={item}
+                collapsed={collapsed}
+                onNavigate={() => setMobileOpen(false)}
+              />
+            ))}
+          </div>
+        ))}
       </nav>
 
       {/* Footer */}
@@ -146,7 +198,8 @@ export function AppSidebar() {
       <Button
         variant="ghost"
         size="icon"
-        className="fixed left-4 top-4 z-50 lg:hidden"
+        aria-label="Toggle navigation menu"
+        className="fixed left-3 top-3.5 z-40 lg:hidden"
         onClick={() => setMobileOpen(!mobileOpen)}
       >
         <Menu className="h-5 w-5" />
@@ -163,7 +216,7 @@ export function AppSidebar() {
       {/* Sidebar */}
       <aside
         className={cn(
-          "fixed left-0 top-0 z-40 h-screen border-r bg-card transition-all duration-300",
+          "fixed left-0 top-0 z-50 h-screen border-r bg-card transition-all duration-300 lg:z-40",
           collapsed ? "w-16" : "w-64",
           mobileOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0"
         )}

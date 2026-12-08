@@ -17,16 +17,18 @@ export const authConfig: NextAuthConfig = {
     async jwt({ token, user }) {
       if (user) {
         token.id = user.id;
-        token.role = (user as unknown as { role: Role }).role;
-        token.profileId = (user as unknown as { profileId?: string }).profileId;
+        token.role = user.role;
+        token.profileId = user.profileId;
+        token.isTG = user.isTG;
       }
       return token;
     },
     async session({ session, token }) {
       if (session.user) {
         session.user.id = (token.id as string) || (token.sub as string);
-        (session.user as unknown as { role: Role }).role = token.role as Role;
-        (session.user as unknown as { profileId?: string }).profileId = token.profileId as string | undefined;
+        session.user.role = token.role as Role;
+        session.user.profileId = token.profileId as string | undefined;
+        session.user.isTG = Boolean(token.isTG);
       }
       return session;
     },

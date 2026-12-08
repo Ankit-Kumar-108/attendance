@@ -15,10 +15,13 @@ import {
   Building,
   CheckCircle2,
   CalendarOff,
-  Sparkles,
   QrCode,
   BookOpen,
   Maximize2,
+  Shield,
+  Users,
+  ClipboardCheck,
+  AlertTriangle,
 } from "lucide-react";
 import { toast } from "sonner";
 import Link from "next/link";
@@ -28,7 +31,9 @@ import { LiveInClassRollCall } from "@/components/faculty/live-roll-call";
 
 export default function FacultyDashboard() {
   const { data: session } = useSession();
-  const currentFaculty = MOCK_FACULTY[2]; // Prof. Anjali Verma
+  const currentFaculty = MOCK_FACULTY[2];
+  const isTG = Boolean(session?.user?.isTG) || session?.user?.role === "TG";
+  const isHOD = session?.user?.role === "HOD";
 
   // Faculty Daily Presence state
   const [presenceMarked, setPresenceMarked] = useState(true);
@@ -65,11 +70,13 @@ export default function FacultyDashboard() {
     <div className="space-y-6">
       <PageHeader
         title={`Welcome, ${session?.user?.name || "Professor"}!`}
-        description="Department of Computer Engineering • Assistant Professor"
+        description={`Department of Computer Engineering • ${
+          isHOD ? "Head of Department (Teaching View)" : isTG ? "Faculty & Teacher Guardian" : "Faculty Portal"
+        }`}
       >
         <div className="flex flex-wrap items-center gap-2">
-          <Button onClick={() => setIsBeaconModalOpen(true)} className="shadow-md">
-            <Maximize2 className="mr-2 h-4 w-4" /> Project Classroom Dynamic QR
+          <Button onClick={() => setIsBeaconModalOpen(true)} size="sm" className="shadow-md">
+            <Maximize2 className="mr-2 h-4 w-4" /> Project Classroom QR
           </Button>
           <Link href="/faculty/course-file">
             <Button variant="outline" size="sm">
@@ -78,14 +85,61 @@ export default function FacultyDashboard() {
           </Link>
           <Link href="/faculty/manual-lecture">
             <Button variant="outline" size="sm">
-              Manual Lecture Fallback
+              Manual Lecture
             </Button>
           </Link>
+          {isHOD && (
+            <Link href="/hod">
+              <Button variant="secondary" size="sm">
+                <Shield className="mr-1.5 h-4 w-4" /> HOD Admin Portal
+              </Button>
+            </Link>
+          )}
         </div>
       </PageHeader>
 
+      {isTG && (
+        <div className="rounded-xl border border-primary/25 bg-primary/5 p-4 sm:p-5">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex items-start sm:items-center gap-3">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                <Users className="h-5 w-5" />
+              </div>
+              <div>
+                <h2 className="text-sm font-semibold">Teacher Guardian (TG) Controls</h2>
+                <p className="text-xs text-muted-foreground">
+                  Manage your assigned cohort&apos;s leave approvals, attendance, and deficit alerts
+                </p>
+              </div>
+            </div>
+            <div className="grid grid-cols-2 sm:flex sm:flex-wrap gap-2">
+              <Link href="/tg/leave-approvals">
+                <Button size="xs" className="w-full sm:w-auto">
+                  <ClipboardCheck className="mr-1.5 h-3.5 w-3.5" /> Leave Approvals
+                </Button>
+              </Link>
+              <Link href="/tg/attendance-deficit">
+                <Button size="xs" variant="outline" className="w-full sm:w-auto">
+                  <AlertTriangle className="mr-1.5 h-3.5 w-3.5" /> Deficit List
+                </Button>
+              </Link>
+              <Link href="/tg/attendance">
+                <Button size="xs" variant="outline" className="w-full sm:w-auto">
+                  Cohort Attendance
+                </Button>
+              </Link>
+              <Link href="/tg">
+                <Button size="xs" variant="ghost" className="w-full sm:w-auto">
+                  TG Overview
+                </Button>
+              </Link>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* Faculty Daily Presence Module (Section 9.1) */}
-      <div className="rounded-xl border bg-card p-6 shadow-sm">
+      <div className="rounded-xl border bg-card p-4 sm:p-6 shadow-sm">
         <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
           <div className="flex items-center gap-4">
             <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-primary/10 text-primary">
@@ -156,15 +210,15 @@ export default function FacultyDashboard() {
       </div>
 
       {/* Today's Teaching Sessions */}
-      <div className="rounded-xl border bg-card p-6 shadow-sm">
-        <div className="flex items-center justify-between mb-4">
+      <div className="rounded-xl border bg-card p-4 sm:p-6 shadow-sm">
+        <div className="flex items-center justify-between gap-2 mb-4">
           <div>
             <h2 className="text-base font-semibold">Today&apos;s Lectures &amp; Teaching Register</h2>
             <p className="text-xs text-muted-foreground">
               Classroom QR starts &amp; closes the session timer automatically (Section 10.2)
             </p>
           </div>
-          <Link href="/faculty/timetable" className="text-xs text-primary hover:underline">
+          <Link href="/faculty/timetable" className="text-xs text-primary hover:underline shrink-0">
             Weekly Schedule
           </Link>
         </div>
@@ -179,9 +233,9 @@ export default function FacultyDashboard() {
                   isCurrentActive ? "border-primary bg-primary/5 shadow-sm" : "hover:bg-muted/30"
                 }`}
               >
-                <div className="flex items-center gap-3">
+                <div className="flex items-center gap-3 min-w-0">
                   <div
-                    className={`flex h-10 w-10 items-center justify-center rounded-xl font-bold ${
+                    className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl font-bold ${
                       isCurrentActive
                         ? "bg-primary text-primary-foreground animate-pulse"
                         : "bg-muted text-muted-foreground"
@@ -189,8 +243,8 @@ export default function FacultyDashboard() {
                   >
                     <Clock className="h-5 w-5" />
                   </div>
-                  <div>
-                    <div className="flex items-center gap-2">
+                  <div className="min-w-0">
+                    <div className="flex flex-wrap items-center gap-2">
                       <h3 className="font-semibold text-sm">{lecture.subject}</h3>
                       <StatusBadge status={isCurrentActive ? "IN_PROGRESS" : lecture.status} />
                     </div>
@@ -200,9 +254,10 @@ export default function FacultyDashboard() {
                   </div>
                 </div>
 
-                <div className="flex items-center gap-2 self-end sm:self-center">
+                <div className="flex items-center gap-2 w-full sm:w-auto">
                   <Button
                     size="sm"
+                    className="w-full sm:w-auto"
                     variant={isCurrentActive ? "destructive" : "default"}
                     onClick={() => handleLectureToggle(lecture.id, lecture.subject)}
                   >
@@ -236,7 +291,7 @@ export default function FacultyDashboard() {
         isOpen={isPunchModalOpen}
         onClose={() => setIsPunchModalOpen(false)}
         userType="FACULTY"
-        userName={currentFaculty.name}
+        userName={session?.user?.name || currentFaculty.name}
         onSuccess={handlePunchSuccess}
       />
     </div>

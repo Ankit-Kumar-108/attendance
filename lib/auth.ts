@@ -15,7 +15,7 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
         email: { label: "Email", type: "email" },
         password: { label: "Password", type: "password" },
       },
-      async authorize(credentials) {
+      async authorize(credentials): Promise<any> {
         if (!credentials?.email || !credentials?.password) {
           return null;
         }
@@ -29,7 +29,15 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
             where: { email },
             include: {
               studentProfile: true,
-              facultyProfile: true,
+              facultyProfile: {
+                include: {
+                  tgAssignments: {
+                    where: { isActive: true },
+                    take: 1,
+                    select: { id: true },
+                  },
+                },
+              },
             },
           });
 
@@ -37,6 +45,8 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
             const isPasswordValid = await compare(password, user.password);
             if (isPasswordValid) {
               let profileId: string | undefined;
+              let isTG = user.role === "TG";
+
               if (user.role === "STUDENT" && user.studentProfile) {
                 profileId = user.studentProfile.id;
               } else if (
@@ -44,6 +54,9 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
                 user.facultyProfile
               ) {
                 profileId = user.facultyProfile.id;
+                if (user.role === "FACULTY" || user.role === "TG") {
+                  isTG = isTG || user.facultyProfile.tgAssignments.length > 0;
+                }
               }
 
               return {
@@ -52,6 +65,7 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
                 name: user.name,
                 role: user.role as Role,
                 profileId,
+                isTG,
               };
             }
           }
@@ -60,17 +74,20 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
         }
 
         // 2. Mock user fallback for MVP interface demo
-        const mockMatch = Object.values(MOCK_USERS).find(
-          (u) => u.email.toLowerCase() === email
-        );
-        if (mockMatch) {
-          return {
-            id: mockMatch.id,
-            email: mockMatch.email,
-            name: mockMatch.name,
-            role: mockMatch.role,
-            profileId: mockMatch.id,
-          };
+        if (process.env.NODE_ENV === "development" && password === "password123") {
+          const mockMatch = Object.values(MOCK_USERS).find(
+            (u) => u.email.toLowerCase() === email
+          );
+          if (mockMatch) {
+            return {
+              id: mockMatch.id,
+              email: mockMatch.email,
+              name: mockMatch.name,
+              role: mockMatch.role,
+              profileId: mockMatch.id,
+              isTG: mockMatch.role === "TG",
+            };
+          }
         }
 
         return null;
