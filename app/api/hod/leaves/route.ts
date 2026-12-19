@@ -14,8 +14,7 @@ export async function GET(req: NextRequest) {
 
         const departmentId = await prisma.facultyProfile.findUnique({
             where: {
-                id: session.user.profileId,
-                designation: "HOD"
+                id: session.user.profileId
             },
            select: {
             departmentId: true
@@ -32,13 +31,14 @@ export async function GET(req: NextRequest) {
         const leave = await prisma.leaveRequest.findMany({
             where: {
                user: {
-                facultyProfile: {departmentId: departmentId.departmentId},
-                studentProfile: {
+                OR: [
+                {facultyProfile: {departmentId: departmentId.departmentId}},
+                {studentProfile: {
                     academicYear: {
                         departmentId: departmentId.departmentId
                     }
-                }
-               }
+                }}
+               ]}
             },
             include: {
                 approvals: {
@@ -47,7 +47,12 @@ export async function GET(req: NextRequest) {
                             select: {
                                 name: true
                             }
-                        }
+                        },
+                        id: true,
+                        stage: true,
+                        action: true,
+                        remarks: true,
+                        createdAt: true
                     },
                     orderBy: {id: "asc"}
                 },
@@ -57,11 +62,13 @@ export async function GET(req: NextRequest) {
                         email: true,
                         phone: true,
                         avatarUrl: true,
-                        role: true
+                        role: true,
+                        studentProfile: true,
+                        facultyProfile: true
                     }
                 },
             },
-            orderBy: [{id: "desc"}, {createdAt: "desc"}],
+            orderBy: [{createdAt: "desc"}, {id: "desc"}],
             take: limit+1, ...(cursor? {cursor: {id: cursor}, skip: 1}: {})
         })
 
@@ -72,6 +79,7 @@ export async function GET(req: NextRequest) {
         return NextResponse.json({hasMore, data, nextCursor}, {status: 200})
 
     } catch (error) {
+        console.error("Internal server error: ", error)
         return NextResponse.json({error: "Internal Server Error"}, {status: 500})
     }
 }

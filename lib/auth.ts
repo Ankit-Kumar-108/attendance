@@ -69,7 +69,8 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
               };
             }
           }
-        } catch {
+        } catch (err) {
+          console.error("Auth DB error:", err);
           // DB might be uninitialized in development, fall through to mock
         }
 

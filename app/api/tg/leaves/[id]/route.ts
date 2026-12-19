@@ -67,7 +67,7 @@ export async function POST(_req: NextRequest, {params}: {params: Promise<{ id: s
         }
 
         if (leave.status !== "PENDING_TG") {
-            return NextResponse.json({error: "Leave request is not pending TG approval"}, {status: 400})
+            return NextResponse.json({error: "Leave request is not pending for TG approval"}, {status: 400})
         }
 
         const nextStage = parsed.data.action === "APPROVE" ? "APPROVED" : "REJECTED"

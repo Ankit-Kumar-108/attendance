@@ -28,10 +28,23 @@ export type LeaveRequestFormData = z.infer<typeof leaveRequestSchema>;
 
 export const correctionRequestSchema = z.object({
   targetDate: z.string().min(1, "Target date is required"),
-  currentStatus: z.string().min(1, "Current status is required"),
-  requestedStatus: z.string().min(1, "Requested status is required"),
+  currentStatus: z.enum(["ABSENT", "LATE", "PENDING_REVIEW", "REJECTED"]),
+  requestedStatus: z.enum(["PRESENT", "LATE", "EXEMPTED"]),
   reason: z.string().min(10, "Reason must be at least 10 characters"),
-});
+}).refine(
+  (data) => {
+    const target = new Date(data.targetDate);
+    if (Number.isNaN(target.getTime())) return false;
+
+    const now = new Date();
+    const todayStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+    return target <= new Date(todayStr);
+  },
+  { message: "Target date cannot be in the future", path: ["targetDate"] }
+).refine(
+  (data) => data.currentStatus !== data.requestedStatus,
+  { message: "Requested status must differ from current status", path: ["requestedStatus"] }
+);
 
 export type CorrectionRequestFormData = z.infer<typeof correctionRequestSchema>;
 
