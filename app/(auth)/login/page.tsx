@@ -82,7 +82,9 @@ export default function LoginPage() {
             <CalendarCheck className="h-6 w-6 sm:h-7 sm:w-7 text-primary-foreground" />
           </div>
           <h1 className="text-xl sm:text-2xl font-bold">{APP_NAME}</h1>
-          <p className="mt-1 text-xs sm:text-sm text-muted-foreground">{APP_DESCRIPTION}</p>
+          <p className="mt-1 text-xs sm:text-sm text-muted-foreground">
+            {APP_DESCRIPTION}
+          </p>
         </div>
 
         {/* Form */}
@@ -100,12 +102,17 @@ export default function LoginPage() {
               {...register("email")}
             />
             {errors.email && (
-              <p className="mt-1 text-xs text-destructive">{errors.email.message}</p>
+              <p className="mt-1 text-xs text-destructive">
+                {errors.email.message}
+              </p>
             )}
           </div>
 
           <div>
-            <label htmlFor="password" className="block text-sm font-medium mb-1.5">
+            <label
+              htmlFor="password"
+              className="block text-sm font-medium mb-1.5"
+            >
               Password
             </label>
             <div className="relative">
@@ -123,19 +130,21 @@ export default function LoginPage() {
                 onClick={() => setShowPassword(!showPassword)}
                 className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
               >
-                {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                {showPassword ? (
+                  <EyeOff className="h-4 w-4" />
+                ) : (
+                  <Eye className="h-4 w-4" />
+                )}
               </button>
             </div>
             {errors.password && (
-              <p className="mt-1 text-xs text-destructive">{errors.password.message}</p>
+              <p className="mt-1 text-xs text-destructive">
+                {errors.password.message}
+              </p>
             )}
           </div>
 
-          <Button
-            type="submit"
-            className="w-full h-10"
-            disabled={isLoading}
-          >
+          <Button type="submit" className="w-full h-10" disabled={isLoading}>
             {isLoading ? (
               <>
                 <Loader2 className="mr-2 h-4 w-4 animate-spin" />
@@ -161,8 +170,12 @@ export default function LoginPage() {
             >
               <span className="text-base shrink-0">🎓</span>
               <div className="min-w-0">
-                <div className="font-medium text-foreground truncate">Student</div>
-                <div className="text-[10px] text-muted-foreground truncate">Rahul Sharma (TE)</div>
+                <div className="font-medium text-foreground truncate">
+                  Student
+                </div>
+                <div className="text-[10px] text-muted-foreground truncate">
+                  Rahul Sharma (TE)
+                </div>
               </div>
             </button>
             <button
@@ -173,8 +186,12 @@ export default function LoginPage() {
             >
               <span className="text-base shrink-0">👨‍🏫</span>
               <div className="min-w-0">
-                <div className="font-medium text-foreground truncate">Faculty</div>
-                <div className="text-[10px] text-muted-foreground truncate">Prof. Verma • Teaching</div>
+                <div className="font-medium text-foreground truncate">
+                  Faculty
+                </div>
+                <div className="text-[10px] text-muted-foreground truncate">
+                  Prof. Verma • Teaching
+                </div>
               </div>
             </button>
             <button
@@ -185,8 +202,12 @@ export default function LoginPage() {
             >
               <span className="text-base shrink-0">🛡️</span>
               <div className="min-w-0">
-                <div className="font-medium text-foreground truncate">Faculty &amp; TG</div>
-                <div className="text-[10px] text-muted-foreground truncate">Dr. Kulkarni • Teaching + TG</div>
+                <div className="font-medium text-foreground truncate">
+                  Faculty &amp; TG
+                </div>
+                <div className="text-[10px] text-muted-foreground truncate">
+                  Dr. Kulkarni • Teaching + TG
+                </div>
               </div>
             </button>
             <button
@@ -197,8 +218,12 @@ export default function LoginPage() {
             >
               <span className="text-base shrink-0">🏛️</span>
               <div className="min-w-0">
-                <div className="font-medium text-foreground truncate">HOD &amp; Faculty</div>
-                <div className="text-[10px] text-muted-foreground truncate">Dr. Patil • Dept + Teaching</div>
+                <div className="font-medium text-foreground truncate">
+                  HOD &amp; Faculty
+                </div>
+                <div className="text-[10px] text-muted-foreground truncate">
+                  Dr. Patil • Dept + Teaching
+                </div>
               </div>
             </button>
           </div>
@@ -220,4 +245,3 @@ export default function LoginPage() {
     </div>
   );
 }
-
