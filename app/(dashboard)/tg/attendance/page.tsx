@@ -1,5 +1,4 @@
 "use client";
-
 import { useEffect, useState } from "react";
 import { PageHeader } from "@/components/shared/page-header";
 import { StatusBadge } from "@/components/shared/status-badge";
@@ -9,12 +8,12 @@ import {
   CheckCircle2,
   XCircle,
   Clock,
-  Calendar,
   Sparkles,
 } from "lucide-react";
 import { toast } from "sonner";
 import { TableSkeleton } from "@/components/shared/loading-skeleton";
 import { EmptyState } from "@/components/shared/empty-state";
+import { UserAvatar } from "@/components/shared/user-avatar";
 
 interface Attendance {
   id: string;
@@ -200,6 +199,8 @@ export default function TGAttendanceManagementPage() {
             <table className="w-full text-left text-sm">
               <thead className="border-b bg-muted/40 text-xs font-semibold uppercase text-muted-foreground">
                 <tr>
+
+                  <th className="px-4 py-3">Profile</th>
                   <th className="px-4 py-3">Roll &amp; Student</th>
                   <th className="px-4 py-3">Enrollment No</th>
                   <th className="px-4 py-3">Current Status</th>
@@ -217,6 +218,12 @@ export default function TGAttendanceManagementPage() {
                       key={student.id}
                       className="hover:bg-muted/30 transition"
                     >
+                      <td className="px-4 py-3 font-medium">
+                      <UserAvatar
+                        avatarUrl={student.avatarUrl}
+                        name={student.name}
+                      />
+                      </td>
                       <td className="px-4 py-3 font-medium">
                         <div>{student.name}</div>
                         <div className="text-xs text-muted-foreground">
