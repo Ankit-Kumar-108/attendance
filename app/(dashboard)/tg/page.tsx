@@ -54,6 +54,7 @@ export default function TGDashboard() {
         ]);
 
         if (!studentRes.ok || !leaveRes.ok || !correctionRes.ok) {
+          toast.error("Fetch Failed")
           throw new Error("Failed to fetch data");
         }
 
